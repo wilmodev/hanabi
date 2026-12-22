@@ -1,0 +1,111 @@
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { BackButton } from "@/components/BackButton";
+import { LoadError } from "@/components/LoadError";
+import { MyListButton } from "@/components/MyListButton";
+import { PlayerSkeleton } from "@/components/Skeletons";
+import { TrailerPlayer } from "@/components/TrailerPlayer";
+import { getAnimeDetail, toCard, type AnimeDetail } from "@/lib/anilist";
+import { displayTitle, formatLabel, statusLabel, translateGenre } from "@/lib/format";
+import { trailerEmbedUrl } from "@/lib/trailer";
+
+type Params = Promise<{ id: string }>;
+
+export default function Page({ params }: { params: Params }) {
+  return (
+    <Suspense fallback={<PlayerSkeleton />}>
+      <Player params={params} />
+    </Suspense>
+  );
+}
+
+async function Player({ params }: { params: Params }) {
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || id <= 0) notFound();
+
+  let anime: AnimeDetail | null;
+  try {
+    anime = await getAnimeDetail(id);
+  } catch (error) {
+    return <LoadError error={error} />;
+  }
+  if (!anime) notFound();
+
+  const title = displayTitle(anime.title);
+  const embed = trailerEmbedUrl(anime.trailer);
+
+  return (
+    <main id="contenido" className="bg-black pt-17 max-lg:pt-14">
+      <div className="mx-auto max-w-[min(1400px,calc((100vh-140px)*16/9))]">
+        <div className="flex items-center gap-3 px-[4vw] py-3 md:px-4">
+          <BackButton fallbackHref={`/anime/${anime.id}`} />
+          <p className="truncate text-sm text-muted">
+            Tráiler · <span className="font-semibold text-ink">{title}</span>
+          </p>
+        </div>
+
+        {embed ? (
+          <div className="relative aspect-video w-full animate-pop overflow-hidden bg-black md:rounded-xl">
+            <TrailerPlayer src={embed} title={`Tráiler de ${title}`} />
+          </div>
+        ) : (
+          <NoTrailer anime={anime} title={title} />
+        )}
+      </div>
+
+      <section className="bg-bg">
+        <div className="mx-auto flex max-w-[1400px] gap-6 px-[4vw] py-8 md:px-4 max-md:flex-col">
+          <div className="relative hidden aspect-2/3 w-32 shrink-0 overflow-hidden rounded-lg md:block" style={{ backgroundColor: anime.coverImage.color ?? "#15151d" }}>
+            <Image src={anime.coverImage.large} alt="" fill sizes="128px" className="object-cover" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[clamp(22px,3vw,36px)] leading-tight font-black">{title}</h1>
+            <div className="mt-2 flex flex-wrap gap-3 text-sm text-muted">
+              {anime.averageScore != null && <span className="font-bold text-match">{anime.averageScore}% puntuación</span>}
+              <span>{statusLabel(anime.status)}</span>
+              {anime.seasonYear && <span>{anime.seasonYear}</span>}
+              <span>{formatLabel(anime.format, anime.episodes)}</span>
+              {anime.studios.nodes[0] && <span>{anime.studios.nodes[0].name}</span>}
+            </div>
+            <ul aria-label="Géneros" className="mt-3 flex flex-wrap gap-2">
+              {anime.genres.map((g) => (
+                <li key={g} className="rounded-full border border-white/25 px-3 py-1 text-xs text-[#e2e2ea]">
+                  {translateGenre(g)}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link
+                href={`/anime/${anime.id}`}
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-bold text-black transition hover:-translate-y-0.5 hover:bg-[#ffd6e2]"
+              >
+                Temporadas y episodios
+              </Link>
+              <MyListButton anime={toCard(anime)} />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function NoTrailer({ anime, title }: { anime: AnimeDetail; title: string }) {
+  return (
+    <div className="relative grid aspect-video w-full place-items-center overflow-hidden md:rounded-xl" style={{ backgroundColor: anime.coverImage.color ?? "#15151d" }}>
+      <Image src={anime.bannerImage ?? anime.coverImage.extraLarge} alt="" fill sizes="100vw" quality={40} className="scale-110 object-cover blur-md brightness-[.35]" />
+      <div className="relative animate-rise px-6 text-center">
+        <p className="text-5xl" aria-hidden="true">
+          🎞️
+        </p>
+        <h2 className="mt-3 text-xl font-black md:text-2xl">{title} no tiene tráiler disponible</h2>
+        <p className="mt-2 text-sm text-[#d6d6de]">AniList no tiene un tráiler cargado para este anime.</p>
+        <Link href={`/anime/${anime.id}`} className="mt-5 inline-flex rounded-lg bg-white px-5 py-3 font-bold text-black">
+          Ver episodios
+        </Link>
+      </div>
+    </div>
+  );
+}

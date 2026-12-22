@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0b0b10;
+  --color-surface: #15151d;
+  --color-ink: #f4f4f6;
+  --color-muted: #b4b4c2;
+  --color-accent: #ff3d6e;
+  --color-accent-soft: #ffb3c7;
+  --color-focus: #7cc4ff;
+  --color-match: #5ee08a;
+
+  --font-mincho: "Hiragino Mincho ProN", "Yu Mincho", serif;
+
+  --ease-cine: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-kenburns: kenburns 9s ease-out forwards;
+  --animate-rise: rise 0.8s var(--ease-cine) both;
+  --animate-fill: fill 7s linear forwards;
+  --animate-fall: fall linear infinite;
+  --animate-pop: pop 0.45s var(--ease-cine);
+  --animate-flicker: flicker 1.4s ease-in-out infinite;
+  --animate-orbit: orbit 2.2s linear infinite;
+  --animate-float-soft: float-soft 1.6s ease-in-out infinite;
+  --animate-poster-in: poster-in 0.9s var(--ease-cine) both;
+  --animate-spin-slow: spin 12s linear infinite;
+
+  @keyframes kenburns {
+    from { transform: scale(1); }
+    to { transform: scale(1.08) translate(-1%, 1%); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes fall {
+    from { transform: translate(0, 0) rotate(0); }
+    to { transform: translate(var(--dx), 105vh) rotate(540deg); }
+  }
+  @keyframes poster-in {
+    /* transform (not translate/rotate/scale): Tailwind's -translate-y-* owns the `translate` property */
+    from { opacity: 0; transform: translateX(40px) rotate(4deg) scale(0.94); }
+    to { opacity: 1; transform: rotate(-2deg); }
+  }
+  @keyframes shimmer {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: 0.35; }
+    45% { opacity: 1; }
+    55% { opacity: 0.6; }
+  }
+  @keyframes orbit {
+    from { transform: rotate(0deg) translateX(6px) rotate(0deg); }
+    to { transform: rotate(360deg) translateX(6px) rotate(-360deg); }
+  }
+  @keyframes float-soft {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.9) translateY(20px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* Loading placeholder: a soft light sweep (static under reduced motion). */
+@utility skeleton {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(100deg, transparent 30%, #ffffff0f 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-bg text-ink antialiased overflow-x-hidden;
+  }
+  :focus-visible {
+    @apply rounded-md outline-3 outline-offset-3 outline-focus;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+/* Snap every transition to its end state; keep the same information. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
