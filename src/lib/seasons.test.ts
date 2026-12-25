@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildEpisodes, buildSeasonChain, parseEpisodeNumber, seasonLabel } from "./seasons.ts";
+import { buildEpisodes, fillThumbnails, buildSeasonChain, episodePageTitle, parseEpisodeNumber, seasonLabel, seasonPageTitle } from "./seasons.ts";
 
 type Links = { prequel: number | null; sequel: number | null };
 const fakeGraph = (g: Record<number, Links>) => async (id: number) => g[id] ?? { prequel: null, sequel: null };
@@ -51,6 +51,27 @@ test("buildEpisodes lists finished seasons with thumbnails matched by number", (
   );
 });
 
+test("buildEpisodes ignores streaming episodes that belong to another season", () => {
+  // AniList returns season 1's 25 streaming episodes on every Shingeki no Kyojin sequel.
+  const leaked = Array.from({ length: 25 }, (_, i) => ({
+    title: `Episode ${i + 1} - S1`,
+    thumbnail: `s1-${i + 1}.jpg`,
+    url: `s1-${i + 1}`,
+    site: "Crunchyroll",
+  }));
+  const eps = buildEpisodes(
+    {
+      episodes: 12,
+      nextAiringEpisode: null,
+      streamingEpisodes: leaked,
+      airingSchedule: Array.from({ length: 12 }, (_, i) => ({ episode: i + 1, airingAt: 1000 + i })),
+    },
+    Date.UTC(2026, 0, 1),
+  );
+  assert.equal(eps.length, 12);
+  assert.ok(eps.every((e) => e.thumbnail === null && e.url === null && e.site === null && e.aired));
+});
+
 test("buildEpisodes marks upcoming episodes of an airing season", () => {
   const now = Date.UTC(2026, 0, 10) / 1000;
   const eps = buildEpisodes(
@@ -81,4 +102,35 @@ test("buildEpisodes marks upcoming episodes of an airing season", () => {
 test("seasonLabel numbers seasons in Spanish", () => {
   assert.equal(seasonLabel(0), "Temporada 1");
   assert.equal(seasonLabel(2), "Temporada 3");
+});
+
+test("seasonPageTitle names the season only when the anime has several", () => {
+  assert.equal(seasonPageTitle("Shingeki no Kyojin Season 2", 1, 6), "Shingeki no Kyojin Season 2 · Temporada 2");
+  assert.equal(seasonPageTitle("Frieren", 0, 1), "Frieren");
+  assert.equal(seasonPageTitle("Frieren", -1, 3), "Frieren");
+});
+
+test("episodePageTitle puts the episode number first", () => {
+  assert.equal(episodePageTitle("Shingeki no Kyojin", 5), "Episodio 5 · Shingeki no Kyojin");
+});
+
+const ep = (number: number, thumbnail: string | null) => ({
+  number, thumbnail, url: null, site: null, airingAt: null, aired: true,
+});
+
+test("fillThumbnails uses sources in priority order and never overwrites", () => {
+  const eps = [ep(1, "anilist"), ep(2, null), ep(3, null), ep(4, null)];
+  const first = new Map([[1, "j1"], [2, "j2"]]);
+  const second = new Map([[2, "k2"], [3, "k3"]]);
+  const out = fillThumbnails(eps, first, second);
+  assert.deepEqual(out.map((e) => e.thumbnail), ["anilist", "j2", "k3", null]);
+});
+
+test("fillThumbnails does not mutate its input", () => {
+  const eps = [ep(1, null)];
+  const out = fillThumbnails(eps, new Map([[1, "x"]]));
+  assert.equal(eps[0].thumbnail, null);
+  assert.notEqual(out[0], eps[0]);
+  assert.equal(out[0].thumbnail, "x");
+  assert.equal(fillThumbnails(eps)[0].thumbnail, null);
 });

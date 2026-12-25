@@ -1,6 +1,15 @@
 import { cacheLife } from "next/cache";
 import { currentSeason } from "./format";
-import { buildEpisodes, buildSeasonChain, type Episode, type SeasonLinks, type StreamingEpisode } from "./seasons";
+import {
+  hasNextPage,
+  JIKAN_MAX_PAGES,
+  KITSU_MAX_EPISODES,
+  KITSU_PAGE_SIZE,
+  parseJikanEpisodes,
+  parseKitsuEpisodes,
+  parseKitsuMapping,
+} from "./episode-thumbs";
+import { buildEpisodes, buildSeasonChain, fillThumbnails, type Episode, type SeasonLinks, type StreamingEpisode } from "./seasons";
 
 const ENDPOINT = "https://graphql.anilist.co";
 
@@ -27,7 +36,7 @@ export type HomeData = {
 /** AniList media formats exposed as catalog pages. */
 export type CatalogFormat = "TV" | "MOVIE" | "OVA";
 
-// Synopses are not requested: AniList only has them in English (hidden for now).
+// Synopses are only requested on detail queries: AniList has them in English only, so lists stay light.
 const FIELDS = `
   id
   title { romaji english }
@@ -181,6 +190,10 @@ export async function getSeasons(id: number): Promise<SeasonSummary[]> {
 }
 
 export type AnimeDetail = Anime & {
+  /** MyAnimeList id, for the megaplay /mal/ fallback source; null when AniList has none. */
+  idMal: number | null;
+  /** English synopsis with AniList markup; render it through cleanDescription. */
+  description: string | null;
   status: string;
   studios: { nodes: { name: string }[] };
   streamingEpisodes: StreamingEpisode[];
@@ -195,6 +208,8 @@ const DETAIL_QUERY = `
   query Detail($id: Int) {
     Media(id: $id, type: ANIME) {
       ${FIELDS}
+      idMal
+      description(asHtml: false)
       status
       studios(isMain: true) { nodes { name } }
       streamingEpisodes { title thumbnail url site }
@@ -210,7 +225,92 @@ const DETAIL_QUERY = `
   }
 `;
 
-/** One anime with its episode sources; null when AniList has no anime with that id. */
+// ---------- Fallback episode thumbnails: network (thin; parsing is in episode-thumbs.ts) ----------
+
+const THUMB_TIMEOUT_MS = 4000;
+
+async function getThumbJson(url: string, headers?: HeadersInit): Promise<unknown> {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(THUMB_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`${url} responded ${res.status}`);
+  return res.json();
+}
+
+const KITSU_HEADERS = { Accept: "application/vnd.api+json" };
+
+/** Cached per MAL id. Throws on failure so an error is never cached as an empty success. */
+async function fetchJikanThumbs(malId: number): Promise<[number, string][]> {
+  "use cache";
+  cacheLife("days");
+  const entries = new Map<number, string>();
+  for (let page = 1; page <= JIKAN_MAX_PAGES; page++) {
+    const json = await getThumbJson(`https://api.jikan.moe/v4/anime/${malId}/videos/episodes?page=${page}`);
+    for (const [n, url] of parseJikanEpisodes(json)) if (!entries.has(n)) entries.set(n, url);
+    if (!hasNextPage(json)) break;
+  }
+  return [...entries];
+}
+
+/** Cached per MAL id and page set. Throws on failure (see above). */
+async function fetchKitsuThumbs(malId: number, pages: number[]): Promise<[number, string][]> {
+  "use cache";
+  cacheLife("days");
+  const mapping = await getThumbJson(
+    `https://kitsu.io/api/edge/mappings?filter[externalSite]=myanimelist/anime&filter[externalId]=${malId}&include=item`,
+    KITSU_HEADERS,
+  );
+  const kitsuId = parseKitsuMapping(mapping);
+  if (!kitsuId) return [];
+  const results = await Promise.all(
+    pages.map((p) =>
+      getThumbJson(
+        `https://kitsu.io/api/edge/anime/${kitsuId}/episodes?page[limit]=${KITSU_PAGE_SIZE}&page[offset]=${p * KITSU_PAGE_SIZE}&sort=number`,
+        KITSU_HEADERS,
+      ),
+    ),
+  );
+  return results.flatMap((json) => [...parseKitsuEpisodes(json)]);
+}
+
+/** Never throws: any failure yields an empty map (and is not cached). */
+export async function getJikanThumbnails(malId: number): Promise<Map<number, string>> {
+  try {
+    return new Map(await fetchJikanThumbs(malId));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Never throws. Fetches only the Kitsu pages covering `missing` (first 100 episodes). */
+export async function getKitsuThumbnails(malId: number, missing: number[]): Promise<Map<number, string>> {
+  const pages = [
+    ...new Set(
+      missing.filter((n) => n >= 1 && n <= KITSU_MAX_EPISODES).map((n) => Math.floor((n - 1) / KITSU_PAGE_SIZE)),
+    ),
+  ].sort((a, b) => a - b);
+  if (pages.length === 0) return new Map();
+  try {
+    return new Map(await fetchKitsuThumbs(malId, pages));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Total wait the page accepts for fallback thumbnails (each source chains two 4s requests). */
+const THUMBS_BUDGET_MS = 3000;
+
+/**
+ * Resolves with an empty map once the budget runs out. The lookup keeps running: a late success
+ * still lands in its own days-long cache and is used on the next render.
+ */
+function withinBudget(lookup: Promise<Map<number, string>>): Promise<Map<number, string>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<Map<number, string>>((resolve) => {
+    timer = setTimeout(() => resolve(new Map()), THUMBS_BUDGET_MS);
+  });
+  return Promise.race([lookup, expired]).finally(() => clearTimeout(timer));
+}
+
+/** One anime with its episode sources (AniList data only, so it stays fast); null when AniList has no anime with that id. */
 export async function getAnimeDetail(id: number): Promise<AnimeDetail | null> {
   "use cache";
   cacheLife("hours");
@@ -225,6 +325,28 @@ export async function getAnimeDetail(id: number): Promise<AnimeDetail | null> {
     if (error instanceof Error && /not found/i.test(error.message)) return null;
     throw error;
   }
+}
+
+/**
+ * The anime's episodes with thumbnail gaps filled from Jikan (MAL), then Kitsu. Slow on a cold cache
+ * (up to the `withinBudget` limit), so only the anime page calls it, inside its own Suspense boundary.
+ * Null when AniList has no anime with that id.
+ */
+export async function getEpisodeListWithThumbnails(id: number): Promise<Episode[] | null> {
+  "use cache";
+  // Short on purpose: the Jikan/Kitsu lookups keep their own days-long cache, so a lookup that
+  // missed the budget is picked up within minutes instead of leaving the cards bare for hours.
+  cacheLife("minutes");
+  const anime = await getAnimeDetail(id);
+  if (!anime) return null;
+  // AniList has few episode images: fall back to Jikan (MAL), then Kitsu, only for the gaps.
+  const missing = anime.episodeList.filter((e) => e.aired && e.thumbnail == null).map((e) => e.number);
+  if (anime.idMal == null || missing.length === 0) return anime.episodeList;
+  const [jikan, kitsu] = await Promise.all([
+    withinBudget(getJikanThumbnails(anime.idMal)),
+    withinBudget(getKitsuThumbnails(anime.idMal, missing)),
+  ]);
+  return fillThumbnails(anime.episodeList, jikan, kitsu);
 }
 
 /** Card-sized copy of a richer media object (what "Mi lista" stores and client components receive). */

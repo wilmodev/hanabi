@@ -12,8 +12,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Backend service with its own package.json, tsconfig and tooling.
-    "api/**",
   ]),
 ]);
 
