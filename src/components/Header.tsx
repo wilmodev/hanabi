@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useUiStore } from "@/store/useUiStore";
 
 const icon = (d: ReactNode) => (
@@ -79,9 +80,6 @@ export function Header() {
 
           <div className="ml-auto flex items-center gap-4">
             <SearchBox open={searching} setOpen={setSearching} />
-            <span role="img" aria-label="Perfil" className="grid size-8.5 shrink-0 place-items-center rounded-lg bg-linear-135 from-[#ff8fc7] to-[#6c63ff] font-extrabold max-lg:size-8">
-              H
-            </span>
           </div>
         </div>
       </header>
@@ -116,10 +114,25 @@ function Badge({ children }: { children: ReactNode }) {
   return <span className="ml-1.5 rounded bg-accent px-1.5 text-xs font-bold text-white">{children}</span>;
 }
 
+const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
+
 function SearchBox({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
+
+  // "/" focuses the search on desktop, unless the user is typing somewhere or holds a modifier.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !isDesktop()) return;
+      const t = e.target;
+      if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      e.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const close = () => {
     setOpen(false);
@@ -134,6 +147,14 @@ function SearchBox({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => 
     setOpen(false);
   };
 
+  const iconClass = "absolute left-0 top-0 h-full w-9.5 place-items-center text-muted transition-colors duration-200 hover:text-ink group-focus-within:text-accent-soft";
+  const glass = (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-4-4" />
+    </svg>
+  );
+
   return (
     // On phones the open search covers the whole bar instead of squeezing next to the logo.
     <form
@@ -141,7 +162,7 @@ function SearchBox({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => 
       onSubmit={submit}
       className={`flex items-center ${open ? "max-lg:absolute max-lg:inset-0 max-lg:z-10 max-lg:gap-3 max-lg:bg-bg max-lg:px-[4vw] max-lg:animate-rise" : ""}`}
     >
-      <div className="relative flex flex-1 items-center">
+      <div className="group relative flex flex-1 items-center">
         <label htmlFor="header-search" className="sr-only">
           Buscar anime por título
         </label>
@@ -153,31 +174,50 @@ function SearchBox({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => 
           value={query}
           placeholder="Títulos, por ej. Frieren"
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && close()}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            close();
+            e.currentTarget.blur();
+          }}
+          onFocus={() => setOpen(true)}
           onBlur={() => !query && setOpen(false)}
-          tabIndex={open ? 0 : -1}
-          aria-hidden={!open}
-          className={`h-9.5 rounded-md border bg-black/70 pr-3 pl-10 text-sm text-ink transition-all duration-400 ease-cine placeholder:text-muted focus:outline-none ${
-            open ? "w-64 border-white/70 opacity-100 max-lg:w-full max-lg:text-base" : "pointer-events-none w-9.5 border-transparent opacity-0"
+          // Always open on desktop; on phones `open` expands it (invisible keeps it out of tab order and the a11y tree).
+          // `visibility` stays out of the transition: mid-transition it is still hidden, so focus() would fail.
+          // Other animated properties are listed explicitly (never transition-all) for the same reason.
+          className={`h-9.5 w-64 rounded-lg border border-white/15 bg-white/8 pr-3 pl-10 text-sm text-ink shadow-[inset_0_1px_0_#ffffff14] backdrop-blur-md transition-[width,opacity,border-color,background-color,box-shadow] duration-300 ease-cine placeholder:text-muted hover:border-white/30 focus:border-accent/80 focus:bg-white/10 focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-accent)_25%,transparent)] focus:outline-none lg:w-72 lg:focus:w-80 peer ${
+            open
+              ? "max-lg:w-full max-lg:border-accent/80 max-lg:text-base"
+              : "max-lg:pointer-events-none max-lg:invisible max-lg:w-9.5 max-lg:border-transparent max-lg:opacity-0"
           }`}
         />
+        {/* Desktop: the input is always open, so this is a plain submit ("Buscar"). Empty submit just focuses the input. */}
+        <button type="submit" aria-label="Buscar" className={`${iconClass} grid max-lg:hidden`}>
+          {glass}
+        </button>
+        {/* Phones: opens the collapsed search, then submits once open. */}
         <button
           type={open ? "submit" : "button"}
           aria-label={open ? "Buscar" : "Abrir buscador"}
           onClick={(e) => {
             if (!open) {
               e.preventDefault();
-              setOpen(true);
-              requestAnimationFrame(() => input.current?.focus());
+              // Commit the open (visible) input first, then focus it inside the tap so iOS shows the keyboard.
+              flushSync(() => setOpen(true));
+              input.current?.focus();
             }
           }}
-          className="absolute left-1.5 grid size-7 place-items-center"
+          className={`${iconClass} grid lg:hidden`}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
+          {glass}
         </button>
+        {!query && (
+          <kbd
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2.5 grid h-5 min-w-5 place-items-center rounded border border-white/20 bg-white/10 px-1 font-sans text-[11px] font-semibold text-muted transition-opacity duration-200 peer-focus:opacity-0 max-lg:hidden"
+          >
+            /
+          </kbd>
+        )}
       </div>
       {open && (
         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={close} className="text-sm font-semibold text-muted lg:hidden">

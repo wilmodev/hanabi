@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AnimeGrid } from "@/components/AnimeGrid";
 import { LoadError } from "@/components/LoadError";
-import { SearchSkeleton } from "@/components/Skeletons";
 import { searchAnime, type Anime } from "@/lib/anilist";
+import { SearchField } from "./SearchField";
+import { SearchResultsSkeleton } from "./SearchResultsSkeleton";
 
 export const metadata: Metadata = { title: "Buscar" };
 
 type SearchParams = Promise<{ q?: string | string[] }>;
 
+const SUGGESTIONS = ["Frieren", "One Piece", "Jujutsu Kaisen", "Kimetsu no Yaiba", "Chainsaw Man", "Spy x Family", "Solo Leveling", "Naruto"];
+
 export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<SearchSkeleton />}>
+    <Suspense fallback={<SearchResultsSkeleton />}>
       <Results searchParams={searchParams} />
     </Suspense>
   );
@@ -23,7 +26,16 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const q = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
 
   if (!q) {
-    return <AnimeGrid title={<SearchForm q="" />} subtitle="Escribí el título de un anime para buscarlo en AniList." items={[]} />;
+    return (
+      <Layout q="">
+        <AnimeGrid
+          title="Buscar"
+          subtitle="Escribe el título de un anime para buscarlo en AniList."
+          items={[]}
+          empty={<Suggestions heading="Populares para empezar" />}
+        />
+      </Layout>
+    );
   }
 
   let items: Anime[];
@@ -34,45 +46,63 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   }
 
   return (
-    <AnimeGrid
-      title={<SearchForm q={q} />}
-      subtitle={
-        <span aria-live="polite">
-          {items.length} {items.length === 1 ? "resultado" : "resultados"} para “{q}” · ordenados por coincidencia
-        </span>
-      }
-      items={items}
-      empty={
-        <p className="text-muted">
-          No encontramos anime para “{q}”. Probá con el título en romaji o en inglés, o{" "}
-          <Link href="/" className="text-accent-soft underline">
-            volvé al inicio
-          </Link>
-          .
-        </p>
-      }
-    />
-  );
-}
-
-function SearchForm({ q }: { q: string }) {
-  return (
-    <form role="search" action="/buscar" className="flex max-w-2xl gap-3">
-      <label htmlFor="page-search" className="sr-only">
-        Buscar anime por título
-      </label>
-      <input
-        id="page-search"
-        name="q"
-        type="search"
-        defaultValue={q}
-        placeholder="Buscá por título, por ej. Kimetsu no Yaiba"
-        className="w-full rounded-lg border border-white/30 bg-surface px-4 py-3 text-lg font-normal text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+    <Layout q={q}>
+      <AnimeGrid
+        title={
+          <>
+            Resultados para <span className="break-words text-accent-soft">«{q}»</span>
+          </>
+        }
+        subtitle={
+          <span aria-live="polite">
+            {items.length} {items.length === 1 ? "resultado" : "resultados"}
+            {items.length > 0 && " · ordenados por coincidencia"}
+          </span>
+        }
+        items={items}
+        empty={
+          <div className="max-w-2xl animate-rise rounded-2xl border border-white/10 bg-surface/60 p-6 max-sm:p-5">
+            <p className="text-lg font-bold">No encontramos anime para «{q}»</p>
+            <p className="mt-1 text-muted">Revisa la ortografía o prueba con el título en romaji o en inglés.</p>
+            <Suggestions heading="O prueba con alguno de estos" className="mt-6" />
+            <Link href="/" className="mt-6 inline-block text-sm font-semibold text-accent-soft underline underline-offset-4">
+              Volver al inicio
+            </Link>
+          </div>
+        }
       />
-      <button type="submit" className="rounded-lg bg-accent px-6 text-lg font-bold text-white transition hover:brightness-110 active:scale-97">
-        Buscar
-      </button>
-    </form>
+    </Layout>
   );
 }
 
+/** Search field above the results; the grid's own top padding is trimmed so the two read as one header. */
+function Layout({ q, children }: { q: string; children: ReactNode }) {
+  return (
+    <div className="pt-28 [&>main]:pt-8">
+      <div className="px-[4vw]">
+        <SearchField q={q} />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Suggestions({ heading, className = "" }: { heading: string; className?: string }) {
+  return (
+    <section aria-label={heading} className={className}>
+      <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">{heading}</h2>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {SUGGESTIONS.map((title) => (
+          <li key={title}>
+            <Link
+              href={`/buscar?q=${encodeURIComponent(title)}`}
+              className="inline-flex h-10 items-center rounded-full border border-white/15 bg-white/8 px-4 text-sm font-semibold text-ink transition-[border-color,background-color,color] duration-200 ease-cine hover:border-accent/70 hover:bg-accent/15 hover:text-accent-soft"
+            >
+              {title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
