@@ -225,6 +225,68 @@ export function SearchSkeleton() {
   );
 }
 
+function SeasonsNavBones() {
+  return (
+    <div className="mx-[4vw] flex gap-2 overflow-hidden border-b border-white/10 py-3">
+      {[0, 1, 2, 3].map((i) => (
+        <Bone key={i} className="h-13 w-32 shrink-0 rounded-lg" delay={300 + i * 50} />
+      ))}
+    </div>
+  );
+}
+
+function EpisodesBones() {
+  return (
+    <div className="mx-[4vw] py-10">
+      <Bone className="mb-6 h-7 w-64" delay={350} />
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-6 max-sm:grid-cols-1">
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="space-y-2" aria-hidden="true">
+            <Bone className="aspect-video w-full rounded-lg" delay={400 + i * 35} />
+            <Bone className="h-4 w-28" delay={440 + i * 35} />
+            <Bone className="h-3 w-40" delay={460 + i * 35} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Seasons nav placeholder (same height as the real sticky nav). */
+export function SeasonsNavSkeleton() {
+  return (
+    <Loading label="Cargando temporadas…">
+      <SeasonsNavBones />
+    </Loading>
+  );
+}
+
+/** Episodes section placeholder (heading + card grid, same layout as the real section). */
+export function EpisodesSkeleton() {
+  return (
+    <Loading label="Cargando episodios…">
+      <EpisodesBones />
+    </Loading>
+  );
+}
+
+/** "Películas, OVAs y especiales" row placeholder. */
+export function RelatedSkeleton() {
+  return (
+    <Loading label="Cargando relacionados…" className="mx-[4vw] pb-12">
+      <Bone className="mb-5 h-7 w-72" />
+      <div className="no-scrollbar flex gap-4 overflow-hidden pb-2">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="w-[150px] shrink-0 space-y-2" aria-hidden="true">
+            <Bone className="aspect-2/3 w-full rounded-lg" delay={i * 40} />
+            <Bone className="h-4 w-28" delay={i * 40 + 40} />
+          </div>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
 export function DetailSkeleton() {
   return (
     <Loading label="Cargando temporadas y episodios…">
@@ -247,23 +309,8 @@ export function DetailSkeleton() {
           </div>
         </div>
       </div>
-      <div className="mx-[4vw] flex gap-2 overflow-hidden border-b border-white/10 py-3">
-        {[0, 1, 2, 3].map((i) => (
-          <Bone key={i} className="h-13 w-32 shrink-0 rounded-lg" delay={300 + i * 50} />
-        ))}
-      </div>
-      <div className="mx-[4vw] py-10">
-        <Bone className="mb-6 h-7 w-64" delay={350} />
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-6 max-sm:grid-cols-1">
-          {Array.from({ length: 12 }, (_, i) => (
-            <div key={i} className="space-y-2" aria-hidden="true">
-              <Bone className="aspect-video w-full rounded-lg" delay={400 + i * 35} />
-              <Bone className="h-4 w-28" delay={440 + i * 35} />
-              <Bone className="h-3 w-40" delay={460 + i * 35} />
-            </div>
-          ))}
-        </div>
-      </div>
+      <SeasonsNavBones />
+      <EpisodesBones />
     </Loading>
   );
 }

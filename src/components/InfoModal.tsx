@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { loadDescription } from "@/app/actions";
 import { displayTitle, translateGenre } from "@/lib/format";
 import { isInList, useUiStore } from "@/store/useUiStore";
 import { Meta } from "./Hero";
@@ -44,6 +45,7 @@ export function InfoModal() {
               {displayTitle(anime.title)}
             </h2>
             <Meta anime={anime} />
+            <Synopsis key={anime.id} id={anime.id} />
             <div className="flex flex-wrap gap-3">
               <Link
                 href={`/ver/${anime.id}`}
@@ -73,5 +75,28 @@ export function InfoModal() {
         </>
       )}
     </dialog>
+  );
+}
+
+/** First synopsis paragraph, fetched when the modal opens (cards do not carry it). */
+function Synopsis({ id }: { id: number }) {
+  const [text, setText] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    let alive = true;
+    loadDescription(id)
+      .then((p) => alive && setText(p[0] ?? null))
+      .catch(() => alive && setText(null));
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  if (text === undefined) return <div aria-hidden="true" className="skeleton mb-5 h-16 rounded-md" />;
+  if (!text) return null;
+  return (
+    <p lang="en" className="mb-5 line-clamp-4 text-[15px] leading-relaxed text-[#d6d6de]">
+      {text}
+    </p>
   );
 }
