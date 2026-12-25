@@ -268,9 +268,9 @@ export function DetailSkeleton() {
   );
 }
 
-export function PlayerSkeleton() {
+export function PlayerSkeleton({ label = "Cargando el tráiler…" }: { label?: string } = {}) {
   return (
-    <Loading label="Cargando el tráiler…" className="bg-black pt-17 max-lg:pt-14">
+    <Loading label={label} className="bg-black pt-17 max-lg:pt-14">
       <div className="mx-auto max-w-[min(1400px,calc((100vh-140px)*16/9))]">
         <div className="flex items-center gap-3 px-[4vw] py-3 md:px-4">
           <Bone className="size-10 rounded-full" />

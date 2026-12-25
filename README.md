@@ -20,6 +20,39 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Anikoto episode lookup
+
+When a user opens `/ver/{anilistId}/{episode}`, the server finds the Anikoto `episode_embed_id` and plays
+`megaplay.buzz/stream/s-2/{episode_embed_id}/{sub|dub}`. When none is found (or the database or Anikoto API
+fails) it falls back to `megaplay.buzz/stream/mal/{idMal}/{episode}/{sub|dub}`, using the AniList `idMal`.
+
+1. `animesdb.anime`: the row whose `ani_id` is the AniList id gives the Anikoto series `id`
+   (when an AniList id has a regular row and an uncensored one, any title containing "uncensored" in any
+   case, such as "(Uncensored)" or "[UNCENSORED]", the regular one wins; then the lowest id).
+2. `GET https://anikotoapi.site/series/{id}`: the episode whose `number` matches gives `episode_embed_id`.
+
+Results are cached for hours; failures are not cached.
+
+The same lookup is exposed as an API:
+
+```
+GET /api/anikoto/{anilistId}/{episode}
+200 {"anilistId":173693,"episode":12,"anikotoId":2,"episodeEmbedId":130043}
+400 {"error":"anilistId y episode deben ser enteros positivos"}
+404 {"error":"Episodio no encontrado en Anikoto"}
+502 {"error":"No se pudo consultar animesdb o la API de Anikoto"}
+```
+
+Database connection (MySQL), all optional; defaults shown:
+
+| Variable | Default |
+| --- | --- |
+| `DB_HOST` | `127.0.0.1` |
+| `DB_PORT` | `3306` |
+| `DB_USER` | `root` |
+| `DB_PASSWORD` | empty |
+| `DB_NAME` | `animesdb` |
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

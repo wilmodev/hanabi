@@ -131,7 +131,7 @@ async function Detail({ params }: { params: Params }) {
           <ol className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-6 max-sm:grid-cols-1">
             {episodes.map((e, i) => (
               <li key={e.number} className="animate-rise" style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
-                <EpisodeCard episode={e} fallbackThumb={fallbackThumb} animeTitle={title} />
+                <EpisodeCard animeId={anime.id} episode={e} fallbackThumb={fallbackThumb} animeTitle={title} />
               </li>
             ))}
           </ol>

@@ -8,7 +8,7 @@ import { MyListButton } from "@/components/MyListButton";
 import { PlayerSkeleton } from "@/components/Skeletons";
 import { TrailerPlayer } from "@/components/TrailerPlayer";
 import { getAnimeDetail, toCard, type AnimeDetail } from "@/lib/anilist";
-import { displayTitle, formatLabel, statusLabel, translateGenre } from "@/lib/format";
+import { cleanDescription, displayTitle, formatLabel, statusLabel, translateGenre } from "@/lib/format";
 import { trailerEmbedUrl } from "@/lib/trailer";
 
 type Params = Promise<{ id: string }>;
@@ -76,6 +76,11 @@ async function Player({ params }: { params: Params }) {
                 </li>
               ))}
             </ul>
+            {cleanDescription(anime.description).map((p, i) => (
+              <p key={i} lang="en" className="mt-3 max-w-3xl text-[15px] leading-relaxed text-[#d6d6de]">
+                {p}
+              </p>
+            ))}
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
                 href={`/anime/${anime.id}`}

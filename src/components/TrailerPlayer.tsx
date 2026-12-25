@@ -1,30 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRouteVisible } from "./useRouteVisible";
 
-/**
- * Trailer iframe that stops when you leave the page.
- *
- * With cacheComponents, Next.js keeps recently visited routes mounted inside a hidden
- * <Activity> instead of unmounting them, so a plain <iframe> keeps playing audio after
- * navigation. Effects *are* cleaned up when a route is hidden, so the src lives here:
- * cleanup blanks the iframe (stopping playback) and the effect restores it on return.
- */
+/** Trailer iframe that stops when you leave the page (see useRouteVisible). */
 export function TrailerPlayer({ src, title }: { src: string; title: string }) {
-  const ref = useRef<HTMLIFrameElement>(null);
-
-  useEffect(() => {
-    const iframe = ref.current;
-    if (!iframe) return;
-    iframe.src = src;
-    return () => {
-      iframe.src = "about:blank";
-    };
-  }, [src]);
+  const visible = useRouteVisible();
+  if (!visible) return null;
 
   return (
     <iframe
-      ref={ref}
+      key={src}
+      src={src}
       title={title}
       allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
       allowFullScreen
