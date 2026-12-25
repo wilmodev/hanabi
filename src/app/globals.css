@@ -23,6 +23,9 @@
   --animate-orbit: orbit 2.2s linear infinite;
   --animate-float-soft: float-soft 1.6s ease-in-out infinite;
   --animate-poster-in: poster-in 0.9s var(--ease-cine) both;
+  /* Snappier variants for the home hero, which replays them on every slide. */
+  --animate-rise-fast: rise 0.5s var(--ease-cine) both;
+  --animate-poster-in-fast: poster-in 0.6s var(--ease-cine) both;
   --animate-spin-slow: spin 12s linear infinite;
 
   @keyframes kenburns {
