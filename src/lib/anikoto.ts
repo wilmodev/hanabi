@@ -1,7 +1,7 @@
 /** Anikoto series API: `GET /series/{id}` lists every episode with its episode_embed_id. */
 export const ANIKOTO_API = "https://anikotoapi.site";
 
-const MAX_ID = 2_147_483_647; // MySQL INT range
+const MAX_ID = 2_147_483_647; // Largest signed 32-bit integer: ids above it are not real Anikoto ids, so they are rejected
 
 /** Positive integer from a URL segment; null for anything else. */
 export function parsePositiveId(raw: string): number | null {

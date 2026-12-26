@@ -125,10 +125,10 @@ test("crawlAnikotoMap fetches every page sequentially at per_page=100 and paces 
     now: () => clock,
     minIntervalMs: 2100,
   });
-  assert.deepEqual(calls, ["?page=1&per_page=100", "?page=2&per_page=100", "?page=3&per_page=100"]);
+  assert.deepEqual(calls, ["?page=1&per_page=100", "?page=2&per_page=100", "?page=3&per_page=100", "?page=1&per_page=100"]);
   assert.deepEqual(out.rows.map((r) => r.id), [1, 2, 3]);
   assert.equal(out.pages, 3);
-  assert.deepEqual(sleeps, [2100, 2100]);
+  assert.deepEqual(sleeps, [2100, 2100, 2100]); // includes the 1 re-read of page 1
 });
 
 test("crawlAnikotoMap honors Retry-After on 429 and retries", async () => {
@@ -138,7 +138,7 @@ test("crawlAnikotoMap honors Retry-After on 429 and retries", async () => {
   const sleeps: number[] = [];
   const out = await crawlAnikotoMap({ fetch: fetchFn, sleep: async (ms) => void sleeps.push(ms), minIntervalMs: 0 });
   assert.equal(out.rows.length, 2);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4); // page 1, page 2 (429), page 2 retry, page 1 re-read
   assert.ok(sleeps.includes(7000));
 });
 
@@ -157,6 +157,91 @@ test("crawlAnikotoMap fails when a request throws every time", async () => {
   }) as typeof fetch;
   await assert.rejects(
     crawlAnikotoMap({ fetch: fetchFn, sleep: async () => {}, minIntervalMs: 0, maxRetries: 1 }),
+    /page 1/,
+  );
+});
+
+const seqRows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, aniId: i + 1, title: "t" }));
+test("evaluateCrawl boundary at total=11193 (needs 10074 rows)", () => {
+  assert.equal(evaluateCrawl({ rows: seqRows(10073), total: 11193, pages: 112 }).ok, false);
+  assert.equal(evaluateCrawl({ rows: seqRows(10074), total: 11193, pages: 112 }).ok, true);
+});
+test("evaluateCrawl rejects an empty crawl even when total is 0", () => {
+  const p = parseRecentAnimePage({ data: [], pagination: { total_pages: 1, total: 0 } });
+  assert.equal(evaluateCrawl({ rows: p.rows, total: p.total, pages: 1 }).ok, false);
+});
+test("crawlAnikotoMap rejects when later pages keep returning 429", async () => {
+  const f = (async (u: string) => {
+    const pg = Number(new URL(u).searchParams.get("page"));
+    if (pg >= 2) return new Response("", { status: 429, headers: { "Retry-After": "1" } });
+    return Response.json({ data: [{ id: 1, ani_id: "1", title: "a" }], pagination: { total_pages: 3, total: 300 } });
+  }) as typeof fetch;
+  await assert.rejects(crawlAnikotoMap({ fetch: f, sleep: async () => {}, minIntervalMs: 0 }), /page 2/);
+});
+test("authorizeCron rejects scheme/secret case and whitespace variants", () => {
+  for (const h of ["bearer s", "BEARER s", "Bearer S", "Bearer s ", "Bearer  s", ""])
+    assert.equal(authorizeCron(h, "s"), "unauthorized");
+  assert.equal(authorizeCron("Bearer undefined", undefined), "misconfigured");
+});
+test("crawlAnikotoMap keeps an item that moves to page 1 during the crawl", async () => {
+  let list = [1, 2, 3, 4, 5, 6];
+  const f = (async (u: string) => {
+    const pg = Number(new URL(u).searchParams.get("page"));
+    const slice = list.slice((pg - 1) * 2, pg * 2);
+    if (pg === 1) list = [5, 1, 2, 3, 4, 6];
+    return Response.json({ data: slice.map((id) => ({ id, ani_id: String(id), title: "t" })), pagination: { total_pages: 3, total: 6 } });
+  }) as typeof fetch;
+  const out = await crawlAnikotoMap({ fetch: f, sleep: async () => {}, minIntervalMs: 0 });
+  assert.ok(out.rows.some((r) => r.id === 5));
+  assert.equal(new Set(out.rows.map((r) => r.id)).size, out.rows.length);
+  assert.equal(out.pages, 3);
+});
+
+/** Fetch stub over a mutable list; `onRequest` can reorder it. Records requested pages. */
+const listFetch = (
+  getList: () => number[],
+  totalPages: number,
+  pages: number[],
+  onRequest?: (pg: number, n: number) => void | Response,
+) =>
+  (async (u: string) => {
+    const pg = Number(new URL(u).searchParams.get("page"));
+    pages.push(pg);
+    const slice = getList().slice((pg - 1) * 2, pg * 2);
+    const custom = onRequest?.(pg, pages.length);
+    if (custom) return custom;
+    return Response.json({
+      data: slice.map((id) => ({ id, ani_id: String(id), title: "t" })),
+      pagination: { total_pages: totalPages, total: getList().length },
+    });
+  }) as typeof fetch;
+
+test("crawlAnikotoMap re-read stops at the first page that adds nothing (1 extra request)", async () => {
+  const pages: number[] = [];
+  const f = listFetch(() => [1, 2, 3, 4, 5, 6], 3, pages);
+  const out = await crawlAnikotoMap({ fetch: f, sleep: async () => {}, minIntervalMs: 0 });
+  assert.deepEqual(pages, [1, 2, 3, 1]);
+  assert.equal(out.rows.length, 6);
+});
+
+test("crawlAnikotoMap re-read never exceeds 5 extra pages", async () => {
+  // Every request prepends a fresh id, so each re-read page always adds something new.
+  let next = 1000;
+  let list = Array.from({ length: 40 }, (_, i) => i + 1);
+  const pages: number[] = [];
+  const f = listFetch(() => list, 20, pages, () => {
+    list = [next++, ...list];
+  });
+  await crawlAnikotoMap({ fetch: f, sleep: async () => {}, minIntervalMs: 0 });
+  assert.equal(pages.length, 20 + 5);
+  assert.deepEqual(pages.slice(20), [1, 2, 3, 4, 5]);
+});
+
+test("crawlAnikotoMap rejects when a re-read page fails", async () => {
+  const pages: number[] = [];
+  const f = listFetch(() => [1, 2, 3, 4], 2, pages, (_pg, n) => (n > 2 ? new Response("", { status: 500 }) : undefined));
+  await assert.rejects(
+    crawlAnikotoMap({ fetch: f, sleep: async () => {}, minIntervalMs: 0, maxRetries: 1 }),
     /page 1/,
   );
 });

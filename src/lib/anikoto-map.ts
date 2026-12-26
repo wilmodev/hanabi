@@ -107,6 +107,8 @@ export type CrawlOptions = {
 
 const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const MAX_RETRY_AFTER_MS = 120_000;
+/** Upper bound on pages re-read after the main pass to catch items that moved during the crawl. */
+const MAX_REREAD_PAGES = 5;
 
 /**
  * Crawls every `/recent-anime` page sequentially, paced under the API rate limit.
@@ -154,9 +156,27 @@ export async function crawlAnikotoMap(options: CrawlOptions = {}): Promise<Crawl
   }
 
   const first = await fetchPage(1);
-  const rows = [...first.rows];
+  // Dedupe on the Anikoto series id: the same row can be seen twice when the list shifts mid-crawl.
+  const byId = new Map<number, AnikotoRow>();
+  const collect = (rows: AnikotoRow[]) => {
+    let added = 0;
+    for (const row of rows) {
+      if (byId.has(row.id)) continue;
+      byId.set(row.id, row);
+      added++;
+    }
+    return added;
+  };
+  collect(first.rows);
   for (let page = 2; page <= first.totalPages; page++) {
-    rows.push(...(await fetchPage(page)).rows);
+    collect((await fetchPage(page)).rows);
   }
-  return { rows, total: first.total, pages: first.totalPages };
+  // The list is sorted by updated_at desc and the crawl takes minutes: an anime updated meanwhile jumps to
+  // page 1 (already read) and shifts later items down, so one crossing a page boundary is skipped. Re-read
+  // from page 1 while pages still yield unseen ids (bounded). A failure here fails the crawl like any page.
+  const maxRereads = Math.min(MAX_REREAD_PAGES, first.totalPages);
+  for (let page = 1; page <= maxRereads; page++) {
+    if (collect((await fetchPage(page)).rows) === 0) break;
+  }
+  return { rows: [...byId.values()], total: first.total, pages: first.totalPages };
 }

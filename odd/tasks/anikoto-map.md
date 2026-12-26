@@ -21,10 +21,10 @@ regenerated every 6 hours by a GitHub Actions schedule calling a protected endpo
 ## Tasks
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1, S2 | worker: pure crawler/map builder + tests | pending |
-| T2 | S1, S4, S6 | worker: Blob storage, cached reader, seed file, drop MySQL/mysql2 | pending |
-| T3 | S3, S5, S6 | worker: protected rebuild endpoint (Risk item 2) | pending |
-| T4 | S5 | worker: GitHub Actions workflow + README env docs (Risk item 5) | pending |
+| T1 | S1, S2 | worker: pure crawler/map builder + tests | 8c5cee7 (implemented; verification pending) |
+| T2 | S1, S4, S6 | worker: Blob storage, cached reader, seed file, drop MySQL/mysql2 | 2293ec7 (implemented; verification pending) |
+| T3 | S3, S5, S6 | worker: protected rebuild endpoint (Risk item 2) | 1b53605 (implemented; verification pending) |
+| T4 | S5 | worker: GitHub Actions workflow + README env docs (Risk item 5) | a33d567 (implemented; verification pending) |
 
 ## Log
 - L1 (user, verbatim): "ok vamos a migrar pero quiero que hagas una funcion en el backend que para que rehidrate el archivo cada 6 horas"
@@ -34,3 +34,11 @@ regenerated every 6 hours by a GitHub Actions schedule calling a protected endpo
   "GitHub Actions (gratis)" (Vercel Hobby only allows daily crons).
 - L4 Evidence (explorer, verified): `/recent-anime` total 11193, 112 pages at per_page=100; `/series/{id}` has
   `data.anime.ani_id`; no lookup-by-AniList endpoint; some `updated_at` values are in the future (not a safe cursor).
+- L5 Worker result: seed 10,844 entries (112 pages, 236 s crawl); Blob is private (get with token); 422 on failed validation, 502 on failed crawl, 500 when CRON_SECRET unset; revalidateTag("anikoto-map", { expire: 0 }); maxDuration 300 needs a plan that allows it.
+- L6 Verifier finding (S3): `/recent-anime` is sorted by `updated_at` desc and the crawl takes ~4 min; an anime updated
+  mid-crawl moves to page 1 (already read) and shifts later items down, so the item crossing a page boundary was skipped
+  yet the crawl still passed the 90% check and replaced the Blob (airing shows could drop out). Fix: `crawlAnikotoMap`
+  dedupes rows by Anikoto series id and, after the main pass, re-reads pages from 1 while a page adds unseen ids
+  (stops at the first page adding nothing, max 5 pages, same pacing/retry/timeout; a failed re-read fails the crawl).
+  Cost: +1 request (~2.1 s) normally, +5 (~10.5 s) worst case, against the 300 s `maxDuration` (crawl ~236 s).
+  Also reworded the stale "MySQL INT range" comment in `src/lib/anikoto.ts`.
