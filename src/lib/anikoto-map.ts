@@ -1,0 +1,162 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { ANIKOTO_API, pickAnikotoId } from "./anikoto.ts";
+
+/** Pure helpers and the crawler for the AniList id → Anikoto series id map. No Next imports (tested with node --test). */
+
+export type AnikotoRow = { id: number; aniId: number; title: string };
+/** `{ [anilistId]: anikotoSeriesId }`, JSON-serializable. */
+export type AnikotoMap = Record<string, number>;
+export type RecentAnimePage = { rows: AnikotoRow[]; totalPages: number; total: number };
+
+/** The map must never shrink below this many entries (guards against partial crawls). */
+export const MIN_MAP_ENTRIES = 5000;
+/** Share of `pagination.total` the crawl must have collected as rows with a usable ani_id. */
+export const MIN_CRAWL_COVERAGE = 0.9;
+
+const PER_PAGE = 100;
+
+const positiveInt = (value: unknown): number | null =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
+
+/** One `/recent-anime` response. Rows without a numeric ani_id or a valid id are skipped; a malformed body throws. */
+export function parseRecentAnimePage(json: unknown): RecentAnimePage {
+  const body = json as { data?: unknown; pagination?: { total_pages?: unknown; total?: unknown } } | null;
+  const totalPages = positiveInt(body?.pagination?.total_pages);
+  if (!body || !Array.isArray(body.data) || totalPages == null) {
+    throw new Error("Unexpected /recent-anime response shape");
+  }
+  const rows: AnikotoRow[] = [];
+  for (const item of body.data) {
+    const row = item as { id?: unknown; ani_id?: unknown; title?: unknown } | null;
+    const id = positiveInt(row?.id);
+    const rawAni = typeof row?.ani_id === "number" ? String(row.ani_id) : row?.ani_id;
+    if (id == null || typeof rawAni !== "string" || !/^\d{1,10}$/.test(rawAni)) continue;
+    const aniId = Number(rawAni);
+    if (aniId <= 0) continue;
+    rows.push({ id, aniId, title: typeof row?.title === "string" ? row.title : "" });
+  }
+  const total = positiveInt(body.pagination?.total) ?? rows.length;
+  return { rows, totalPages, total };
+}
+
+/** One entry per ani_id; duplicates resolved with pickAnikotoId (regular over uncensored, then lowest id). */
+export function buildAnikotoMap(rows: AnikotoRow[]): AnikotoMap {
+  const byAni = new Map<number, { id: number; title: string }[]>();
+  for (const { id, aniId, title } of rows) {
+    const list = byAni.get(aniId);
+    if (list) list.push({ id, title });
+    else byAni.set(aniId, [{ id, title }]);
+  }
+  const map: AnikotoMap = {};
+  for (const [aniId, list] of byAni) {
+    const id = pickAnikotoId(list);
+    if (id != null) map[String(aniId)] = id;
+  }
+  return map;
+}
+
+export type Validation = { ok: true } | { ok: false; reason: string };
+
+export function validateMap(map: AnikotoMap, expectedMin: number): Validation {
+  const entries = Object.keys(map).length;
+  if (entries === 0 || entries < expectedMin) {
+    return { ok: false, reason: `map has ${entries} entries, expected at least ${expectedMin}` };
+  }
+  return { ok: true };
+}
+
+export type Crawl = { rows: AnikotoRow[]; total: number; pages: number };
+export type CrawlEvaluation = { ok: true; map: AnikotoMap } | { ok: false; reason: string };
+
+/** Decides whether a finished crawl is good enough to replace the stored map. */
+export function evaluateCrawl(crawl: Crawl): CrawlEvaluation {
+  const minRows = Math.ceil(crawl.total * MIN_CRAWL_COVERAGE);
+  if (crawl.rows.length < minRows) {
+    return {
+      ok: false,
+      reason: `crawl collected ${crawl.rows.length} rows with an ani_id, expected at least ${minRows} (90% of ${crawl.total})`,
+    };
+  }
+  const map = buildAnikotoMap(crawl.rows);
+  const valid = validateMap(map, MIN_MAP_ENTRIES);
+  return valid.ok ? { ok: true, map } : valid;
+}
+
+/** `Authorization` header vs CRON_SECRET: "misconfigured" when no secret is set, else a constant-time compare. */
+export function authorizeCron(
+  header: string | null,
+  secret: string | undefined,
+): "ok" | "unauthorized" | "misconfigured" {
+  if (!secret) return "misconfigured";
+  if (header == null) return "unauthorized";
+  // Hash both sides so the buffers have equal length whatever the caller sent.
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(header), digest(`Bearer ${secret}`)) ? "ok" : "unauthorized";
+}
+
+export type CrawlOptions = {
+  fetch?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  /** Minimum gap between request starts. Limit is 60 per 120 s per IP, so 2100 ms stays under it. */
+  minIntervalMs?: number;
+  timeoutMs?: number;
+  /** Retries per page after the first attempt (429, 5xx, network errors, bad bodies). */
+  maxRetries?: number;
+};
+
+const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const MAX_RETRY_AFTER_MS = 120_000;
+
+/**
+ * Crawls every `/recent-anime` page sequentially, paced under the API rate limit.
+ * Any page that still fails after its retries rejects the whole crawl: a partial map is never returned.
+ */
+export async function crawlAnikotoMap(options: CrawlOptions = {}): Promise<Crawl> {
+  const {
+    fetch: fetchFn = fetch,
+    sleep = realSleep,
+    now = Date.now,
+    minIntervalMs = 2100,
+    timeoutMs = 15_000,
+    maxRetries = 4,
+  } = options;
+  let lastStart = -Infinity;
+
+  async function fetchPage(page: number): Promise<RecentAnimePage> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const wait = lastStart + minIntervalMs - now();
+      if (wait > 0) await sleep(wait);
+      lastStart = now();
+      let retryAfterMs = Math.min(1000 * 2 ** attempt, 30_000);
+      try {
+        const res = await fetchFn(`${ANIKOTO_API}/recent-anime?page=${page}&per_page=${PER_PAGE}`, {
+          headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (res.ok) return parseRecentAnimePage(await res.json());
+        lastError = new Error(`HTTP ${res.status}`);
+        const header = Number(res.headers.get("Retry-After"));
+        if (res.status === 429 && Number.isFinite(header) && header > 0) {
+          retryAfterMs = Math.min(header * 1000, MAX_RETRY_AFTER_MS);
+        } else if (res.status === 429) {
+          retryAfterMs = 30_000; // window is 120 s; a short wait here is better than hammering
+        } else if (res.status < 500) {
+          break; // other 4xx will not improve
+        }
+      } catch (error) {
+        lastError = error;
+      }
+      if (attempt < maxRetries) await sleep(retryAfterMs);
+    }
+    throw new Error(`Anikoto crawl failed at page ${page}`, { cause: lastError });
+  }
+
+  const first = await fetchPage(1);
+  const rows = [...first.rows];
+  for (let page = 2; page <= first.totalPages; page++) {
+    rows.push(...(await fetchPage(page)).rows);
+  }
+  return { rows, total: first.total, pages: first.totalPages };
+}

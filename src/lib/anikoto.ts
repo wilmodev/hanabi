@@ -11,7 +11,7 @@ export function parsePositiveId(raw: string): number | null {
 }
 
 /**
- * Anikoto series id among the animesdb rows of one AniList id. Some AniList ids have a regular
+ * Anikoto series id among the Anikoto rows of one AniList id. Some AniList ids have a regular
  * release and an uncensored one ("(Uncensored)", "[Uncensored]", "[UNCENSORED]"): the regular one
  * wins, then the lowest id, so the answer is stable.
  */
@@ -27,7 +27,7 @@ export type EpisodeEmbed = { anikotoId: number; episodeEmbedId: number };
 
 /**
  * HTTP response of GET /api/anikoto/{anilistId}/{episode}.
- * Any rejection of `lookup` is a database or Anikoto API failure (502). The error is matched by
+ * Any rejection of `lookup` is an Anikoto API failure (502). The error is matched by
  * outcome, not by class: errors crossing a "use cache" boundary arrive as plain Errors.
  */
 export async function episodeResponse(
@@ -46,7 +46,7 @@ export async function episodeResponse(
     found = await lookup(anilistId, episode);
   } catch (error) {
     console.error("Anikoto lookup failed", error);
-    return Response.json({ error: "No se pudo consultar animesdb o la API de Anikoto" }, { status: 502 });
+    return Response.json({ error: "No se pudo consultar la API de Anikoto" }, { status: 502 });
   }
   if (!found) {
     return Response.json({ error: "Episodio no encontrado en Anikoto" }, { status: 404 });
