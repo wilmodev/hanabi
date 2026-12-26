@@ -57,9 +57,14 @@ requests per 120 s per IP, so a full crawl takes about 4 minutes).
 - **Rebuild**: `GET` or `POST /api/cron/anikoto-map` with `Authorization: Bearer <CRON_SECRET>` crawls the API,
   validates the result (at least 90% of `pagination.total` collected and at least 5000 entries), writes the
   Blob and invalidates the cache. A failed or partial crawl never replaces the stored map. Responses: `200`
-  `{ ok, entries, pages, durationMs }`, `401` wrong or missing secret, `500` `CRON_SECRET` unset, `422`
-  validation failed, `502` crawl failed. It needs `maxDuration = 300`, so the Vercel plan must allow 300 s functions.
-- **Schedule**: `.github/workflows/anikoto-map.yml` calls the endpoint every 6 hours (`0 */6 * * *`).
+  `{ ok, entries, pages, durationMs }`; failures are `{ ok: false, error }` with fixed codes and never carry
+  raw upstream text (details go to the server log): `401` `unauthorized`, `500` `misconfigured` (`CRON_SECRET`
+  unset), `422` `validation_failed` (+ `entries`, `required`), `502` `crawl_failed` (+ `page` when known), `503`
+  `write_failed` (Blob), `504` `deadline_exceeded` (the crawl stops at 270 s to leave room for the write). It
+  needs `maxDuration = 300`, so the Vercel plan must allow 300 s functions.
+- **Schedule**: `.github/workflows/anikoto-map.yml` calls the endpoint every 6 hours (`0 */6 * * *`). It retries
+  once after 120 s (the API rate-limit window) only on transient outcomes (`502`, `503`, `504`, curl timeout or
+  connection error); `401`, `422` and `500` fail immediately. The job fails if the final attempt fails.
   To run it manually: GitHub → Actions → "Rebuild Anikoto map" → "Run workflow", or
   `curl --fail-with-body -sS --max-time 330 -H "Authorization: Bearer $CRON_SECRET" "$HANABI_URL/api/cron/anikoto-map"`.
 

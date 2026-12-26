@@ -15,13 +15,42 @@ concurrency:
 jobs:
   rebuild:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # Two attempts (up to ~5.5 min each) plus the 120 s pause between them.
+    timeout-minutes: 15
     steps:
       - name: Call the rebuild endpoint
         run: |
-          curl --fail-with-body -sS --max-time 330 \
-            -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${HANABI_URL}/api/cron/anikoto-map"
+          if [ -z "${HANABI_URL}" ]; then
+            echo "HANABI_URL is not set (repository variable or secret)" >&2
+            exit 1
+          fi
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "CRON_SECRET is not set" >&2
+            exit 1
+          fi
+
+          # Retry once, after the API's 120 s rate-limit window, only on transient outcomes:
+          # HTTP 502/503/504 or curl failures (timeout, connection errors; status 000).
+          # 401, 422 and 500 (misconfigured) never retry.
+          for attempt in 1 2; do
+            status=$(curl -sS --max-time 330 -o body -w '%{http_code}' \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "${HANABI_URL}/api/cron/anikoto-map") || status=000
+            echo "attempt ${attempt}: HTTP ${status}"
+            [ -s body ] && cat body && echo
+
+            case "${status}" in
+              200) exit 0 ;;
+              000|502|503|504)
+                if [ "${attempt}" -lt 2 ]; then
+                  echo "transient failure, retrying in 120 s"
+                  sleep 120
+                fi
+                ;;
+              *) exit 1 ;;
+            esac
+          done
+          exit 1
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           HANABI_URL: ${{ vars.HANABI_URL || secrets.HANABI_URL }}
