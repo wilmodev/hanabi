@@ -74,7 +74,7 @@ async function EpisodePlayer({
   const site = nav.episode.site ?? "la plataforma oficial";
   const aired = anime.episodeList.filter((e) => e.aired);
 
-  // Anikoto episode_embed_id from animesdb + anikotoapi; on a miss or an outage the /mal/ source remains.
+  // Anikoto episode_embed_id from the Anikoto map (Vercel Blob, rebuilt every 6h) + anikotoapi; on a miss or an outage the /mal/ source remains.
   const embed = nav.episode.aired
     ? await getEpisodeEmbed(anime.id, number).catch((error) => {
         console.error("Anikoto lookup failed", error);
