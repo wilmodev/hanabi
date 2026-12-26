@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,9 +11,38 @@ import { PlayerSkeleton } from "@/components/Skeletons";
 import { TrailerPlayer } from "@/components/TrailerPlayer";
 import { getAnimeDetail, toCard, type AnimeDetail } from "@/lib/anilist";
 import { cleanDescription, displayTitle, formatLabel, statusLabel, translateGenre } from "@/lib/format";
+import { buildKeywords, descriptionOrFallback, fallbackDescription, socialMeta } from "@/lib/seo";
 import { trailerEmbedUrl } from "@/lib/trailer";
 
 type Params = Promise<{ id: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || id <= 0) return {};
+  // Same cached call as the page, so this costs no extra AniList request.
+  const anime = await getAnimeDetail(id).catch(() => null);
+  if (!anime) return {};
+  const name = displayTitle(anime.title);
+  const title = `Tráiler · ${name}`;
+  const description = descriptionOrFallback(
+    cleanDescription(anime.description).join(" "),
+    fallbackDescription(name, anime.seasonYear, formatLabel(anime.format, null)),
+  );
+  const path = `/ver/${anime.id}`;
+  return {
+    title,
+    description,
+    keywords: buildKeywords([name, anime.title.romaji, anime.title.english, "tráiler", ...anime.genres.map(translateGenre), "anime"]),
+    alternates: { canonical: path },
+    ...socialMeta({
+      type: "video.tv_show",
+      title: `${title} · Hanabi`,
+      description,
+      path,
+      image: { url: anime.coverImage.extraLarge ?? anime.bannerImage, alt: `Portada de ${name}` },
+    }),
+  };
+}
 
 export default function Page({ params }: { params: Params }) {
   return (

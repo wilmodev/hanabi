@@ -11,6 +11,7 @@ import { DetailSkeleton, EpisodesSkeleton, RelatedSkeleton, SeasonsNavSkeleton }
 import { getAnimeDetail, getEpisodeListWithThumbnails, getSeasons, toCard, type AnimeDetail, type SeasonSummary } from "@/lib/anilist";
 import { cleanDescription, displayTitle, formatLabel, statusLabel, translateGenre } from "@/lib/format";
 import { seasonLabel, seasonPageTitle, type Episode } from "@/lib/seasons";
+import { buildKeywords, descriptionOrFallback, fallbackDescription, socialMeta } from "@/lib/seo";
 
 type Params = Promise<{ id: string }>;
 type RelatedEdge = AnimeDetail["relations"]["edges"][number];
@@ -21,7 +22,26 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   // Same cached calls as the page, so this costs no extra AniList request.
   const [anime, seasons] = await Promise.all([getAnimeDetail(id).catch(() => null), loadSeasons(id)]);
   if (!anime) return {};
-  return { title: seasonPageTitle(displayTitle(anime.title), seasons.findIndex((s) => s.id === anime.id), seasons.length) };
+  const name = displayTitle(anime.title);
+  const title = seasonPageTitle(name, seasons.findIndex((s) => s.id === anime.id), seasons.length);
+  const description = descriptionOrFallback(
+    cleanDescription(anime.description).join(" "),
+    fallbackDescription(name, anime.seasonYear, formatLabel(anime.format, null)),
+  );
+  const path = `/anime/${anime.id}`;
+  return {
+    title,
+    description,
+    keywords: buildKeywords([name, anime.title.romaji, anime.title.english, ...anime.genres.map(translateGenre), "anime"]),
+    alternates: { canonical: path },
+    ...socialMeta({
+      type: "video.tv_show",
+      title: `${title} · Hanabi`,
+      description,
+      path,
+      image: { url: anime.coverImage.extraLarge ?? anime.bannerImage, alt: `Portada de ${name}` },
+    }),
+  };
 }
 
 /** Seasons are best-effort: a failed chain walk just hides the nav and the season label. */

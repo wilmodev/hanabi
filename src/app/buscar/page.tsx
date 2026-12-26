@@ -7,9 +7,17 @@ import { searchAnime, type Anime } from "@/lib/anilist";
 import { SearchField } from "./SearchField";
 import { SearchResultsSkeleton } from "./SearchResultsSkeleton";
 
-export const metadata: Metadata = { title: "Buscar" };
-
 type SearchParams = Promise<{ q?: string | string[] }>;
+
+function queryOf(raw: string | string[] | undefined): string {
+  return (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  const q = queryOf((await searchParams).q);
+  // Search results are thin, unbounded pages: keep them out of the index but let crawlers follow the links.
+  return { title: q ? `Resultados para «${q.slice(0, 80)}»` : "Buscar", robots: { index: false, follow: true } };
+}
 
 const SUGGESTIONS = ["Frieren", "One Piece", "Jujutsu Kaisen", "Kimetsu no Yaiba", "Chainsaw Man", "Spy x Family", "Solo Leveling", "Naruto"];
 
@@ -22,8 +30,7 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
 }
 
 async function Results({ searchParams }: { searchParams: SearchParams }) {
-  const raw = (await searchParams).q;
-  const q = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
+  const q = queryOf((await searchParams).q);
 
   if (!q) {
     return (

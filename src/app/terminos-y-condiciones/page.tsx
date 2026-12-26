@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
+import { socialMeta } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Términos y Condiciones de Uso" };
+const DESCRIPTION = "Condiciones para usar Hanabi: qué es el sitio, qué responsabilidades tienes y cómo tratamos la propiedad intelectual.";
+
+export const metadata: Metadata = {
+  title: "Términos y Condiciones de Uso",
+  description: DESCRIPTION,
+  alternates: { canonical: "/terminos-y-condiciones" },
+  ...socialMeta({ type: "website", title: "Términos y Condiciones de Uso · Hanabi", description: DESCRIPTION, path: "/terminos-y-condiciones" }),
+};
 
 export default function Page() {
   return (

@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
+import { socialMeta } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Política de Privacidad" };
+const DESCRIPTION = "Qué datos se guardan en Hanabi, dónde y para qué: sin cuentas, sin analítica y con tu lista guardada solo en tu navegador.";
+
+export const metadata: Metadata = {
+  title: "Política de Privacidad",
+  description: DESCRIPTION,
+  alternates: { canonical: "/politica-de-privacidad" },
+  ...socialMeta({ type: "website", title: "Política de Privacidad · Hanabi", description: DESCRIPTION, path: "/politica-de-privacidad" }),
+};
 
 export default function Page() {
   return (

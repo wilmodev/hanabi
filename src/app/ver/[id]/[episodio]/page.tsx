@@ -16,6 +16,7 @@ import { episodeNav, officialEpisodeUrl, parseEpisodeParam } from "@/lib/episode
 import { cleanDescription, displayTitle, formatLabel, statusLabel } from "@/lib/format";
 import { megaplayCandidates, parseLang } from "@/lib/megaplay";
 import { episodePageTitle } from "@/lib/seasons";
+import { buildKeywords, descriptionOrFallback, socialMeta } from "@/lib/seo";
 
 type Params = Promise<{ id: string; episodio: string }>;
 type Search = Promise<{ lang?: string | string[] }>;
@@ -27,7 +28,27 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!Number.isInteger(id) || id <= 0 || number == null) return {};
   const anime = await getAnimeDetail(id).catch(() => null);
   if (!anime) return {};
-  return { title: episodePageTitle(displayTitle(anime.title), number) };
+  const name = displayTitle(anime.title);
+  const title = episodePageTitle(name, number);
+  const synopsis = cleanDescription(anime.description).join(" ");
+  const description = descriptionOrFallback(
+    synopsis ? `Episodio ${number} de ${name}: ${synopsis}` : "",
+    `Mira el episodio ${number} de ${name} en Hanabi.`,
+  );
+  // Canonical is the bare path: ?lang=sub|dub variants are the same page for search engines.
+  const path = `/ver/${anime.id}/${number}`;
+  // Thumbnail from the AniList-only list the detail query already built (no Jikan/Kitsu lookup); else the cover.
+  const thumbnail = anime.episodeList.find((e) => e.number === number)?.thumbnail ?? null;
+  const image = thumbnail
+    ? { url: thumbnail, alt: `Episodio ${number} de ${name}` }
+    : { url: anime.coverImage.extraLarge ?? anime.bannerImage, alt: `Portada de ${name}` };
+  return {
+    title,
+    description,
+    keywords: buildKeywords([name, anime.title.romaji, anime.title.english, `episodio ${number}`, "anime"]),
+    alternates: { canonical: path },
+    ...socialMeta({ type: "video.episode", title: `${title} · Hanabi`, description, path, image }),
+  };
 }
 
 export default function Page({

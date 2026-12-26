@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BannerAd } from "@/components/ads/BannerAd";
 import { NativeAd } from "@/components/ads/NativeAd";
 import { AllAnime } from "@/components/AllAnime";
@@ -6,6 +7,8 @@ import { Hero } from "@/components/Hero";
 import { LoadError } from "@/components/LoadError";
 import { Row } from "@/components/Row";
 import { getHomeData, getPopular, type HomeData, type PopularPage } from "@/lib/anilist";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   let data: HomeData;

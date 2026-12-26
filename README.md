@@ -26,6 +26,20 @@ Ads (Social Bar, Native Banner and 728×90 / 320×50 banners) render only in pro
 `src/lib/ads.ts`. To turn them off in a production build, set `NEXT_PUBLIC_ADS=off` **at build time** (it is
 inlined by Next.js, so changing it needs a rebuild). Any other value, or leaving it unset, keeps ads on in production.
 
+## SEO and site URL
+
+Canonical links, Open Graph / Twitter images, `robots.txt` and `sitemap.xml` use absolute URLs built by
+`siteUrl()` in `src/lib/seo.ts`. The origin is, in order:
+
+1. `NEXT_PUBLIC_SITE_URL` (for example `https://hanabi.example`). **Set this when you attach a custom domain**; it
+   is read at build time, so redeploy after changing it.
+2. `https://${VERCEL_PROJECT_PRODUCTION_URL}`, which Vercel provides at build and run time (today
+   `https://hanabi-lime.vercel.app`).
+3. `http://localhost:3000`.
+
+A trailing slash is stripped. `/buscar` and `/mi-lista` are `noindex` and disallowed in `robots.txt`; the sitemap lists the
+static pages plus up to 500 `/anime/{id}` URLs taken from the cached home, catalog and popular queries (refreshed hourly).
+
 ## Anikoto episode lookup
 
 When a user opens `/ver/{anilistId}/{episode}`, the server finds the Anikoto `episode_embed_id` and plays
