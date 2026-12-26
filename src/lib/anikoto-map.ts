@@ -66,7 +66,9 @@ export function validateMap(map: AnikotoMap, expectedMin: number): Validation {
 }
 
 export type Crawl = { rows: AnikotoRow[]; total: number; pages: number };
-export type CrawlEvaluation = { ok: true; map: AnikotoMap } | { ok: false; reason: string };
+export type CrawlEvaluation =
+  | { ok: true; map: AnikotoMap }
+  | { ok: false; reason: string; entries: number; required: number };
 
 /** Decides whether a finished crawl is good enough to replace the stored map. */
 export function evaluateCrawl(crawl: Crawl): CrawlEvaluation {
@@ -75,11 +77,73 @@ export function evaluateCrawl(crawl: Crawl): CrawlEvaluation {
     return {
       ok: false,
       reason: `crawl collected ${crawl.rows.length} rows with an ani_id, expected at least ${minRows} (90% of ${crawl.total})`,
+      entries: crawl.rows.length,
+      required: minRows,
     };
   }
   const map = buildAnikotoMap(crawl.rows);
   const valid = validateMap(map, MIN_MAP_ENTRIES);
-  return valid.ok ? { ok: true, map } : valid;
+  return valid.ok
+    ? { ok: true, map }
+    : { ok: false, reason: valid.reason, entries: Object.keys(map).length, required: MIN_MAP_ENTRIES };
+}
+
+/** Where a rebuild went wrong. Carries no upstream text: it is the only input to the HTTP response. */
+export type RebuildFailure =
+  | { stage: "unauthorized" }
+  | { stage: "misconfigured" }
+  | { stage: "crawl"; page?: number }
+  | { stage: "validation"; entries: number; required: number }
+  | { stage: "write" }
+  | { stage: "deadline" };
+
+/** Fixed status and body per stage; never echoes raw error text from the API or Blob. */
+export function rebuildFailureResponse(failure: RebuildFailure): { status: number; body: Record<string, unknown> } {
+  switch (failure.stage) {
+    case "unauthorized":
+      return { status: 401, body: { ok: false, error: "unauthorized" } };
+    case "misconfigured":
+      return { status: 500, body: { ok: false, error: "misconfigured" } };
+    case "crawl":
+      return {
+        status: 502,
+        body: { ok: false, error: "crawl_failed", ...(failure.page != null ? { page: failure.page } : {}) },
+      };
+    case "validation":
+      return {
+        status: 422,
+        body: { ok: false, error: "validation_failed", entries: failure.entries, required: failure.required },
+      };
+    case "write":
+      return { status: 503, body: { ok: false, error: "write_failed" } };
+    case "deadline":
+      return { status: 504, body: { ok: false, error: "deadline_exceeded" } };
+  }
+}
+
+/** The crawl could not finish before its internal deadline; no work was started that could not complete. */
+export class CrawlDeadlineError extends Error {
+  constructor(message = "Anikoto crawl would exceed its deadline") {
+    super(message);
+    this.name = "CrawlDeadlineError";
+  }
+}
+
+/** A page still failed after its retries. */
+export class CrawlPageError extends Error {
+  readonly page: number;
+  constructor(page: number, cause?: unknown) {
+    super(`Anikoto crawl failed at page ${page}`, { cause });
+    this.name = "CrawlPageError";
+    this.page = page;
+  }
+}
+
+/** Maps an error thrown by `crawlAnikotoMap` to a failure stage. */
+export function classifyCrawlError(error: unknown): RebuildFailure {
+  if (error instanceof CrawlDeadlineError) return { stage: "deadline" };
+  if (error instanceof CrawlPageError) return { stage: "crawl", page: error.page };
+  return { stage: "crawl" };
 }
 
 /** `Authorization` header vs CRON_SECRET: "misconfigured" when no secret is set, else a constant-time compare. */
@@ -103,6 +167,8 @@ export type CrawlOptions = {
   timeoutMs?: number;
   /** Retries per page after the first attempt (429, 5xx, network errors, bad bodies). */
   maxRetries?: number;
+  /** Absolute timestamp (same clock as `now`). No wait or request starts if it could not finish before it. */
+  deadline?: number;
 };
 
 const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -122,13 +188,16 @@ export async function crawlAnikotoMap(options: CrawlOptions = {}): Promise<Crawl
     minIntervalMs = 2100,
     timeoutMs = 15_000,
     maxRetries = 4,
+    deadline = Infinity,
   } = options;
   let lastStart = -Infinity;
 
   async function fetchPage(page: number): Promise<RecentAnimePage> {
     let lastError: unknown;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      const wait = lastStart + minIntervalMs - now();
+      const wait = Math.max(0, lastStart + minIntervalMs - now());
+      // Pacing sleep plus the worst-case request must fit before the deadline.
+      if (now() + wait + timeoutMs > deadline) throw new CrawlDeadlineError();
       if (wait > 0) await sleep(wait);
       lastStart = now();
       let retryAfterMs = Math.min(1000 * 2 ** attempt, 30_000);
@@ -150,9 +219,12 @@ export async function crawlAnikotoMap(options: CrawlOptions = {}): Promise<Crawl
       } catch (error) {
         lastError = error;
       }
-      if (attempt < maxRetries) await sleep(retryAfterMs);
+      if (attempt < maxRetries) {
+        if (now() + retryAfterMs > deadline) throw new CrawlDeadlineError();
+        await sleep(retryAfterMs);
+      }
     }
-    throw new Error(`Anikoto crawl failed at page ${page}`, { cause: lastError });
+    throw new CrawlPageError(page, lastError);
   }
 
   const first = await fetchPage(1);
