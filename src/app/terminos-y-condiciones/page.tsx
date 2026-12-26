@@ -9,7 +9,7 @@ export default function Page() {
     <LegalPage
       title="Términos y Condiciones de Uso"
       updated="diciembre de 2026"
-      intro="Este documento establece las condiciones para usar Hanabi. Al acceder, navegar o usar el sitio aceptás estos términos. Podemos actualizarlos; la fecha de arriba indica la última versión."
+      intro="Este documento establece las condiciones para usar Hanabi. Al acceder, navegar o usar el sitio aceptas estos términos. Podemos actualizarlos; la fecha de arriba indica la última versión."
       sections={[
         {
           title: "Uso del sitio",
@@ -33,8 +33,8 @@ export default function Page() {
           title: "Responsabilidad del usuario",
           body: (
             <p>
-              Sos responsable del uso que hagas del sitio y de los servicios externos a los que accedas desde él, incluido el cumplimiento de las leyes de tu país y de
-              los términos de cada plataforma. Algunos títulos pueden no ser aptos para todas las edades: revisá la información de cada anime antes de verlo.
+              Eres responsable del uso que hagas del sitio y de los servicios externos a los que accedas desde él, incluido el cumplimiento de las leyes de tu país y de
+              los términos de cada plataforma. Algunos títulos pueden no ser aptos para todas las edades: revisa la información de cada anime antes de verlo.
             </p>
           ),
         },
@@ -43,7 +43,7 @@ export default function Page() {
           body: (
             <p>
               Hanabi no reclama la propiedad de ninguna obra. Los nombres, imágenes, marcas y logotipos de cada anime pertenecen a sus respectivos titulares y se
-              muestran tal como los provee AniList, solo con fines informativos. Si sos titular de derechos y querés que retiremos algo, contactanos y lo vamos a
+              muestran tal como los provee AniList, solo con fines informativos. Si eres titular de derechos y quieres que retiremos algo, contáctanos y lo vamos a
               revisar.
             </p>
           ),
@@ -53,7 +53,7 @@ export default function Page() {
           body: (
             <p>
               El sitio depende de AniList para los datos y enlaza a plataformas de streaming. No controlamos su disponibilidad ni su contenido, y cada servicio
-              es responsable de sus propias políticas. Hanabi no muestra publicidad. Para saber qué datos se guardan, leé la{" "}
+              es responsable de sus propias políticas. Hanabi no muestra publicidad. Para saber qué datos se guardan, lee la{" "}
               <Link className="text-accent-soft underline" href="/politica-de-privacidad">
                 Política de Privacidad
               </Link>
@@ -67,7 +67,7 @@ export default function Page() {
         },
         {
           title: "Aceptación",
-          body: <p>Seguir usando el sitio implica que aceptás estos términos. Si no estás de acuerdo con alguna parte, por favor no uses Hanabi.</p>,
+          body: <p>Seguir usando el sitio implica que aceptas estos términos. Si no estás de acuerdo con alguna parte, por favor no uses Hanabi.</p>,
         },
       ]}
     />

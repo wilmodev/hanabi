@@ -29,16 +29,16 @@ export function InfoModal() {
       aria-labelledby="info-title"
       onClose={closeInfo}
       onClick={(e) => e.target === e.currentTarget && closeInfo()}
-      className="m-auto w-[min(760px,92vw)] overflow-hidden rounded-xl bg-surface p-0 text-ink backdrop:bg-black/70 backdrop:backdrop-blur-xs open:animate-pop"
+      className="glass-strong m-auto w-[min(760px,92vw)] overflow-hidden rounded-3xl p-0 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-md open:animate-pop"
     >
       {anime && (
         <>
-          <button type="button" aria-label="Cerrar" onClick={closeInfo} className="absolute top-3.5 right-3.5 z-3 size-9.5 rounded-full bg-black/65 text-xl">
+          <button type="button" aria-label="Cerrar" onClick={closeInfo} className="glass-pill absolute top-3.5 right-3.5 z-3 size-9.5 rounded-full text-xl [--g-dim:0.35]">
             ✕
           </button>
           <div className="relative h-[300px]" style={{ backgroundColor: anime.coverImage.color ?? undefined }}>
             <Image src={anime.bannerImage ?? anime.coverImage.extraLarge} alt="" fill sizes="760px" className="object-cover" />
-            <div className="absolute inset-0 bg-linear-to-t from-surface to-transparent to-60%" />
+            <div className="absolute inset-0 bg-linear-to-t from-[#14141c] to-transparent to-60%" />
           </div>
           <div className="relative z-2 -mt-15 px-8 pb-8">
             <h2 id="info-title" className="mb-2.5 text-[34px] leading-tight font-bold">
@@ -50,14 +50,14 @@ export function InfoModal() {
               <Link
                 href={`/ver/${anime.id}`}
                 onClick={closeInfo}
-                className="inline-flex items-center gap-2.5 rounded-lg bg-white px-6.5 py-3 font-bold text-black transition hover:bg-[#ffd6e2]"
+                className="btn-primary"
               >
                 ▶ Reproducir
               </Link>
               <Link
                 href={`/anime/${anime.id}`}
                 onClick={closeInfo}
-                className="inline-flex items-center gap-2.5 rounded-lg bg-[#6d6d7a]/60 px-6.5 py-3 font-bold transition hover:-translate-y-0.5"
+                className="btn-glass"
               >
                 Episodios
               </Link>
@@ -65,7 +65,7 @@ export function InfoModal() {
                 type="button"
                 aria-pressed={inList}
                 onClick={() => toggleMyList(anime)}
-                className="inline-flex items-center gap-2.5 rounded-lg bg-[#6d6d7a]/60 px-6.5 py-3 font-bold"
+                className="btn-glass"
               >
                 {inList ? "✓ En Mi lista" : "＋ Mi lista"}
               </button>

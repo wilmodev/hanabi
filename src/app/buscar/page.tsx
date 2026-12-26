@@ -61,7 +61,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         }
         items={items}
         empty={
-          <div className="max-w-2xl animate-rise rounded-2xl border border-white/10 bg-surface/60 p-6 max-sm:p-5">
+          <div className="glass-flat max-w-2xl animate-rise rounded-3xl p-6 max-sm:p-5">
             <p className="text-lg font-bold">No encontramos anime para «{q}»</p>
             <p className="mt-1 text-muted">Revisa la ortografía o prueba con el título en romaji o en inglés.</p>
             <Suggestions heading="O prueba con alguno de estos" className="mt-6" />
@@ -96,7 +96,7 @@ function Suggestions({ heading, className = "" }: { heading: string; className?:
           <li key={title}>
             <Link
               href={`/buscar?q=${encodeURIComponent(title)}`}
-              className="inline-flex h-10 items-center rounded-full border border-white/15 bg-white/8 px-4 text-sm font-semibold text-ink transition-[border-color,background-color,color] duration-200 ease-cine hover:border-accent/70 hover:bg-accent/15 hover:text-accent-soft"
+              className="chip inline-flex h-10 items-center px-4 font-semibold transition-[background-color,color,box-shadow] duration-200 ease-cine hover:text-accent-soft"
             >
               {title}
             </Link>

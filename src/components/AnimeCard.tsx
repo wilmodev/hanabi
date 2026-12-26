@@ -25,7 +25,7 @@ export function AnimeCard({ anime, layout = "row" }: CardProps) {
   const next = anime.nextAiringEpisode;
 
   const icon =
-    "grid size-7.5 place-items-center rounded-full border-2 border-white/50 text-[13px] transition duration-200 hover:scale-110 hover:border-white aria-pressed:border-accent aria-pressed:bg-accent";
+    "glass-flat grid size-8 place-items-center rounded-full text-[13px] text-white transition-[scale,background-color] duration-200 hover:scale-110 aria-pressed:bg-accent-strong!";
 
   return (
     <article
@@ -52,7 +52,7 @@ export function AnimeCard({ anime, layout = "row" }: CardProps) {
         />
         <span className="absolute inset-0 bg-linear-to-t from-black/85 via-black/10 to-transparent" />
         {next && (
-          <span className="absolute top-2 left-2 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-extrabold">
+          <span className="absolute top-2 left-2 rounded-full bg-accent-strong px-2 py-0.5 text-[11px] font-extrabold text-white shadow-[inset_0_1px_0_#ffffff59,0_2px_8px_#0006]">
             Ep. {next.episode} · {airingFmt.format(new Date(next.airingAt * 1000))}
           </span>
         )}
@@ -63,13 +63,13 @@ export function AnimeCard({ anime, layout = "row" }: CardProps) {
 
       {/* Hover/focus details panel (desktop only; touch opens the dialog instead). */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-full -mt-1.5 -translate-y-1.5 rounded-b-lg bg-surface p-3 opacity-0 transition duration-300 ease-cine
+        className="glass-flat pointer-events-none absolute inset-x-0 top-full -mt-1.5 -translate-y-1.5 rounded-b-2xl p-3 pt-3.5 opacity-0 transition-[opacity,translate] duration-300 ease-cine
           group-focus-within/card:pointer-events-auto group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100
           group-hover/card:pointer-events-auto group-hover/card:translate-y-0 group-hover/card:opacity-100 group-hover/card:delay-200
           max-md:hidden"
       >
         <div className="mb-2 flex gap-1.5">
-          <Link href={`/ver/${anime.id}`} aria-label={`Reproducir el tráiler de ${title}`} className={`${icon} border-white bg-white text-black`}>
+          <Link href={`/ver/${anime.id}`} aria-label={`Reproducir el tráiler de ${title}`} className={`${icon} bg-white! text-black!`}>
             ▶
           </Link>
           <button type="button" aria-pressed={inList} aria-label={`${inList ? "Quitar" : "Agregar"} ${title} ${inList ? "de" : "a"} Mi lista`} onClick={() => toggleMyList(anime)} className={icon}>

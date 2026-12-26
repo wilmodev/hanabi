@@ -41,8 +41,8 @@ export function HeroSkeleton() {
             ))}
           </div>
           <div className="flex gap-3 pt-2 max-md:grid max-md:w-full max-md:max-w-sm max-md:grid-cols-2">
-            <Bone className="h-12 w-44 rounded-lg max-md:w-full" delay={360} />
-            <Bone className="h-12 w-44 rounded-lg max-md:w-full" delay={400} />
+            <Bone className="h-12 w-44 rounded-full max-md:w-full" delay={360} />
+            <Bone className="h-12 w-44 rounded-full max-md:w-full" delay={400} />
           </div>
         </div>
       </div>
@@ -106,12 +106,12 @@ function GridPageSkeleton({ label, title, message, tint, icon, cards = 16, withS
     <Loading label={label} className="relative overflow-hidden px-[4vw] pt-28 pb-16">
       <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-[10%] size-[480px] rounded-full opacity-20 blur-3xl" style={{ backgroundColor: tint }} />
       <div className="relative flex items-center gap-4">
-        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl border border-white/10 bg-surface" style={{ color: tint }}>
+        <span aria-hidden="true" className="glass-flat grid size-14 shrink-0 place-items-center rounded-2xl" style={{ color: tint }}>
           {icon}
         </span>
         <div className="min-w-0 flex-1">
           {withSearch ? (
-            <Bone className="h-13 max-w-2xl rounded-lg" />
+            <Bone className="h-13 max-w-2xl rounded-full" />
           ) : (
             <p aria-hidden="true" className="animate-rise text-[clamp(28px,3.4vw,44px)] leading-tight font-black">
               {title}
@@ -229,7 +229,7 @@ function SeasonsNavBones() {
   return (
     <div className="mx-[4vw] flex gap-2 overflow-hidden border-b border-white/10 py-3">
       {[0, 1, 2, 3].map((i) => (
-        <Bone key={i} className="h-13 w-32 shrink-0 rounded-lg" delay={300 + i * 50} />
+        <Bone key={i} className="h-13 w-32 shrink-0 rounded-2xl" delay={300 + i * 50} />
       ))}
     </div>
   );
@@ -242,7 +242,7 @@ function EpisodesBones() {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-6 max-sm:grid-cols-1">
         {Array.from({ length: 12 }, (_, i) => (
           <div key={i} className="space-y-2" aria-hidden="true">
-            <Bone className="aspect-video w-full rounded-lg" delay={400 + i * 35} />
+            <Bone className="aspect-video w-full rounded-xl" delay={400 + i * 35} />
             <Bone className="h-4 w-28" delay={440 + i * 35} />
             <Bone className="h-3 w-40" delay={460 + i * 35} />
           </div>
@@ -278,7 +278,7 @@ export function RelatedSkeleton() {
       <div className="no-scrollbar flex gap-4 overflow-hidden pb-2">
         {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className="w-[150px] shrink-0 space-y-2" aria-hidden="true">
-            <Bone className="aspect-2/3 w-full rounded-lg" delay={i * 40} />
+            <Bone className="aspect-2/3 w-full rounded-xl" delay={i * 40} />
             <Bone className="h-4 w-28" delay={i * 40 + 40} />
           </div>
         ))}
@@ -303,8 +303,8 @@ export function DetailSkeleton() {
               ))}
             </div>
             <div className="flex gap-3 pt-2">
-              <Bone className="h-12 w-36 rounded-lg" delay={380} />
-              <Bone className="h-12 w-36 rounded-lg" delay={420} />
+              <Bone className="h-12 w-36 rounded-full" delay={380} />
+              <Bone className="h-12 w-36 rounded-full" delay={420} />
             </div>
           </div>
         </div>
@@ -323,10 +323,10 @@ export function PlayerSkeleton({ label = "Cargando el tráiler…" }: { label?: 
           <Bone className="size-10 rounded-full" />
           <Bone className="h-4 w-52" delay={60} />
         </div>
-        <div className="relative grid aspect-video w-full place-items-center overflow-hidden md:rounded-xl">
+        <div className="relative grid aspect-video w-full place-items-center overflow-hidden md:rounded-2xl">
           <Bone className="absolute inset-0" delay={100} />
           {/* play glyph pulsing in the middle of the empty player */}
-          <span aria-hidden="true" className="relative grid size-16 animate-pulse place-items-center rounded-full bg-white/10 text-2xl text-white/70">
+          <span aria-hidden="true" className="relative grid size-16 animate-pulse place-items-center glass-flat rounded-full text-2xl text-white/70">
             ▶
           </span>
         </div>
@@ -335,7 +335,7 @@ export function PlayerSkeleton({ label = "Cargando el tráiler…" }: { label?: 
         <div className="mx-auto max-w-[1400px] space-y-3 px-[4vw] py-8 md:px-4">
           <Bone className="h-8 w-2/3" delay={200} />
           <Bone className="h-4 w-80" delay={240} />
-          <Bone className="h-11 w-56 rounded-lg" delay={300} />
+          <Bone className="h-11 w-56 rounded-full" delay={300} />
         </div>
       </div>
     </Loading>

@@ -6,6 +6,8 @@
   --color-ink: #f4f4f6;
   --color-muted: #b4b4c2;
   --color-accent: #ff3d6e;
+  /* Fill for buttons/badges carrying white text: #ff3d6e is only 3.4:1 against white, this is 4.9:1. */
+  --color-accent-strong: #d91d56;
   --color-accent-soft: #ffb3c7;
   --color-focus: #7cc4ff;
   --color-match: #5ee08a;
@@ -78,6 +80,157 @@
   background-image: linear-gradient(100deg, transparent 30%, #ffffff0f 50%, transparent 70%);
   background-size: 200% 100%;
   animation: shimmer 1.8s ease-in-out infinite;
+}
+
+/*
+ * Liquid Glass material.
+ *
+ * Every glass surface combines: a translucent fill, a backdrop blur + saturation boost, a 1px light
+ * edge (inset highlight on top, hairline all around), a soft outer shadow and a faint specular sheen.
+ *
+ *   glass         generic translucent surface (panels, inputs, small controls)
+ *   glass-pill    lighter and brighter, for capsules: chips, segmented controls, secondary buttons
+ *   glass-strong  dark tinted chrome that must carry text over any content: header, tab bar, modal
+ *   glass-flat    same look WITHOUT backdrop-filter: cards, long lists and grids
+ *
+ * Performance: blur belongs on floating chrome and small controls only. Never animate backdrop-filter
+ * (transition opacity/transform instead). Never put backdrop-filter, filter, transform or will-change on
+ * an ancestor of a position:fixed element: it becomes their containing block.
+ * Tint: raise `[--g-dim:.3]` on an element to darken the fill where it sits over bright artwork.
+ */
+@utility glass-base {
+  /* Each variant provides --g-*-base; the cascade below picks the effective value. */
+  --g-fill: var(--g-fill-base);
+  --g-fill-hover: var(--g-fill-hover-base);
+  background-color: var(--g-fill);
+  background-image:
+    linear-gradient(158deg, rgb(255 255 255 / var(--g-sheen, 0.14)) 0%, rgb(255 255 255 / 0.03) 34%, transparent 58%),
+    linear-gradient(rgb(0 0 0 / var(--g-dim, 0)), rgb(0 0 0 / var(--g-dim, 0)));
+  backdrop-filter: var(--g-bf);
+  box-shadow:
+    var(--g-ring, 0 0 #0000),
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 -1px 0 rgb(0 0 0 / 0.18),
+    var(--g-drop);
+  &:is(a, button, input, [role="button"]):is(:hover, :focus-visible),
+  &:is(input):focus {
+    background-color: var(--g-fill-hover);
+  }
+  /* Users who ask for less transparency: nearly opaque fill, no blur. */
+  @media (prefers-reduced-transparency: reduce) {
+    --g-fill: var(--g-solid);
+    --g-fill-hover: var(--g-solid-hover);
+    backdrop-filter: none;
+  }
+  /* Browsers without backdrop-filter: the fill alone must keep text readable. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    --g-fill: var(--g-solid);
+    --g-fill-hover: var(--g-solid-hover);
+  }
+}
+
+@utility glass {
+  @apply glass-base;
+  --g-fill-base: rgb(255 255 255 / 0.09);
+  --g-fill-hover-base: rgb(255 255 255 / 0.15);
+  --g-solid: #262632;
+  --g-solid-hover: #2f2f3d;
+  --g-bf: blur(20px) saturate(180%);
+  --g-drop: 0 8px 28px -10px rgb(0 0 0 / 0.55);
+}
+
+@utility glass-pill {
+  @apply glass-base;
+  --g-sheen: 0.18;
+  --g-fill-base: rgb(255 255 255 / 0.13);
+  --g-fill-hover-base: rgb(255 255 255 / 0.21);
+  --g-solid: #2c2c3a;
+  --g-solid-hover: #363646;
+  --g-bf: blur(16px) saturate(180%);
+  --g-drop: 0 4px 14px -6px rgb(0 0 0 / 0.5);
+}
+
+@utility glass-strong {
+  @apply glass-base;
+  --g-sheen: 0.1;
+  /* ~76% of near-black: white text keeps >6:1 even over a white poster. */
+  --g-fill-base: rgb(18 18 26 / 0.76);
+  --g-fill-hover-base: rgb(24 24 34 / 0.8);
+  --g-solid: #14141c;
+  --g-solid-hover: #1a1a24;
+  --g-bf: blur(28px) saturate(180%);
+  --g-drop: 0 12px 40px -12px rgb(0 0 0 / 0.7);
+}
+
+@utility glass-flat {
+  @apply glass-base;
+  --g-sheen: 0.1;
+  --g-fill-base: rgb(28 28 40 / 0.97);
+  --g-fill-hover-base: rgb(40 40 56 / 0.98);
+  --g-solid: #1e1e2a;
+  --g-solid-hover: #282838;
+  --g-bf: none;
+  --g-drop: 0 6px 18px -8px rgb(0 0 0 / 0.6);
+}
+
+/* Buttons share one capsule shape; hierarchy comes from the fill: white > accent > glass. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.75rem 1.5rem;
+  font-weight: 700;
+  transition-property: translate, scale, background-color, color, box-shadow;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-cine);
+  &:hover {
+    translate: 0 -2px;
+  }
+  &:active {
+    scale: 0.97;
+  }
+}
+
+@utility btn-primary {
+  @apply btn;
+  background-color: #fff;
+  color: #000;
+  box-shadow:
+    inset 0 -1px 0 rgb(0 0 0 / 0.12),
+    0 8px 24px -10px rgb(255 255 255 / 0.5);
+  &:hover {
+    background-color: #ffd6e2;
+  }
+}
+
+@utility btn-accent {
+  @apply btn;
+  background-color: var(--color-accent-strong);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 8px 24px -10px rgb(255 61 110 / 0.7);
+  /* Hover darkens (not lightens) so white text stays above AA 4.5:1. */
+  &:hover {
+    background-color: #c2184b;
+  }
+}
+
+@utility btn-glass {
+  @apply btn glass-pill;
+  color: #fff;
+}
+
+/* Genre chips, season tabs and other small labels. */
+@utility chip {
+  @apply glass-pill;
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-ink);
 }
 
 @utility no-scrollbar {

@@ -67,7 +67,7 @@ export function Footer() {
 
       <div className="relative mx-[4vw] flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-6 text-xs text-muted">
         <p>© Hanabi · Hecho con 🎆 para la comunidad anime.</p>
-        <a href="#" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 transition hover:-translate-y-0.5 hover:border-white/40 hover:text-ink">
+        <a href="#" className="chip inline-flex items-center gap-1.5 text-xs text-muted transition-[translate,background-color,color] hover:-translate-y-0.5 hover:text-ink">
           ↑ Volver arriba
         </a>
       </div>

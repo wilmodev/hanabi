@@ -65,7 +65,7 @@ async function Detail({ params }: { params: Params }) {
         <div className="absolute inset-0 bg-linear-to-t from-bg via-bg/50 to-bg/30" />
         <div className="relative mx-[4vw] flex items-end gap-8 pt-28 pb-10 max-md:flex-col max-md:items-center max-md:gap-5 max-md:pt-22 max-md:text-center">
           <div
-            className="relative aspect-2/3 w-[clamp(140px,40vw,230px)] shrink-0 animate-poster-in overflow-hidden rounded-xl shadow-[0_30px_60px_-12px_#000e,0_0_0_1px_#ffffff1a]"
+            className="relative aspect-2/3 w-[clamp(140px,40vw,230px)] shrink-0 animate-poster-in overflow-hidden rounded-xl shadow-[0_30px_60px_-12px_#000e,0_0_0_1px_#ffffff26]"
             style={{ backgroundColor: anime.coverImage.color ?? "#15151d" }}
           >
             <Image src={anime.coverImage.extraLarge} alt={`Portada de ${title}`} fill priority sizes="230px" className="object-cover" />
@@ -83,7 +83,7 @@ async function Detail({ params }: { params: Params }) {
             </div>
             <ul aria-label="Géneros" className="mb-6 flex flex-wrap gap-2 [animation-delay:240ms] max-md:justify-center">
               {anime.genres.map((g) => (
-                <li key={g} className="rounded-full border border-white/30 bg-black/30 px-3 py-1 text-sm text-[#e2e2ea] max-md:text-xs">
+                <li key={g} className="chip [--g-dim:0.3] max-md:text-xs">
                   {translateGenre(g)}
                 </li>
               ))}
@@ -96,12 +96,12 @@ async function Detail({ params }: { params: Params }) {
             <div className="flex flex-wrap gap-3 [animation-delay:320ms] max-md:justify-center">
               <Link
                 href={`/ver/${anime.id}`}
-                className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 font-bold text-white transition hover:-translate-y-0.5 hover:brightness-110 active:scale-97"
+                className="btn-accent"
               >
                 ▶ Tráiler
               </Link>
               <MyListButton anime={toCard(anime)} />
-              <a href={anime.siteUrl} className="inline-flex items-center gap-2 rounded-lg bg-[#6d6d7a]/60 px-5 py-3 font-bold transition hover:-translate-y-0.5">
+              <a href={anime.siteUrl} className="btn-glass [--g-dim:0.3]">
                 Ver en AniList ↗
               </a>
             </div>
@@ -130,7 +130,7 @@ async function SeasonsNav({ id, animeId }: { id: number; animeId: number }) {
   const seasons = await loadSeasons(id);
   if (seasons.length <= 1) return null;
   return (
-    <nav aria-label="Temporadas" className="sticky top-[68px] z-20 border-b border-white/10 bg-bg/95 backdrop-blur-md">
+    <nav aria-label="Temporadas" className="glass-strong sticky top-[68px] z-20">
       <ul className="no-scrollbar mx-[4vw] flex gap-2 overflow-x-auto py-3">
         {seasons.map((s, i) => {
           const active = s.id === animeId;
@@ -139,7 +139,7 @@ async function SeasonsNav({ id, animeId }: { id: number; animeId: number }) {
               <Link
                 href={`/anime/${s.id}`}
                 aria-current={active ? "page" : undefined}
-                className="flex flex-col rounded-lg border border-white/15 px-4 py-2 transition duration-200 ease-cine hover:-translate-y-0.5 hover:border-white/50 aria-[current=page]:border-accent aria-[current=page]:bg-accent/15"
+                className="glass-pill flex flex-col rounded-2xl px-4 py-2 transition-[translate,background-color,box-shadow] duration-200 ease-cine hover:-translate-y-0.5 aria-[current=page]:bg-white/22 aria-[current=page]:[--g-ring:0_0_0_1.5px_var(--color-accent)]"
               >
                 <span className="font-bold">{seasonLabel(i)}</span>
                 <span className="text-xs text-muted">
@@ -189,7 +189,7 @@ async function Episodes({
         )}
       </div>
       {episodes.length === 0 ? (
-        <p className="rounded-lg bg-surface p-6 text-muted">Todavía no hay episodios anunciados para {title}.</p>
+        <p className="glass-flat rounded-2xl p-6 text-muted">Todavía no hay episodios anunciados para {title}.</p>
       ) : (
         <ol className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-6 max-sm:grid-cols-1">
           {episodes.map((e, i) => (
@@ -217,7 +217,7 @@ async function Related({ id, candidates }: { id: number; candidates: RelatedEdge
         {related.map(({ node }) => (
           <li key={node.id} className="w-[150px] shrink-0">
             <Link href={`/anime/${node.id}`} className="group block">
-              <div className="relative aspect-2/3 overflow-hidden rounded-lg" style={{ backgroundColor: node.coverImage.color ?? "#15151d" }}>
+              <div className="relative aspect-2/3 overflow-hidden rounded-xl" style={{ backgroundColor: node.coverImage.color ?? "#15151d" }}>
                 <Image src={node.coverImage.large} alt="" fill sizes="150px" className="object-cover transition-transform duration-500 ease-cine group-hover:scale-105" />
               </div>
               <p className="mt-2 line-clamp-2 text-sm font-bold">{displayTitle(node.title)}</p>

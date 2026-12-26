@@ -26,12 +26,12 @@ export function SearchField({ q }: { q: string }) {
           enterKeyHint="search"
           defaultValue={q}
           placeholder="Títulos, por ej. Kimetsu no Yaiba"
-          className="h-13 w-full rounded-xl border border-white/15 bg-white/8 pr-4 pl-12 text-base text-ink shadow-[inset_0_1px_0_#ffffff14] backdrop-blur-md transition-[border-color,background-color,box-shadow] duration-200 ease-cine placeholder:text-muted hover:border-white/30 focus:border-accent/80 focus:bg-white/10 focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-accent)_25%,transparent)] focus:outline-none"
+          className="glass h-13 w-full rounded-full pr-4 pl-12 text-base text-ink transition-[background-color,box-shadow] duration-200 ease-cine placeholder:text-muted focus:[--g-ring:0_0_0_1.5px_var(--color-accent),0_0_0_5px_color-mix(in_oklab,var(--color-accent)_28%,transparent)] focus:outline-none"
         />
       </div>
       <button
         type="submit"
-        className="h-13 rounded-xl bg-accent px-6 text-base font-bold text-white transition duration-200 ease-cine hover:brightness-110 active:scale-97"
+        className="btn-accent h-13 text-base"
       >
         Buscar
       </button>

@@ -25,19 +25,12 @@ const isActive = (pathname: string, href: string) => (href === "/" ? pathname ==
 export function Header() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [searching, setSearching] = useState(false);
   const myListCount = useUiStore((s) => s.myList.length);
 
   useEffect(() => {
-    let lastY = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 40);
-      // Phones: hide the top bar while scrolling down, bring it back on scroll up.
-      if (Math.abs(y - lastY) > 6) setHidden(y > lastY && y > 160);
-      lastY = y;
-    };
+    // The bar stays put on every screen size; scrolling only switches it to its solid glass look.
+    const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -48,11 +41,10 @@ export function Header() {
 
   return (
     <>
-      <header
-        className={`fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] transition duration-400 ease-cine ${
-          solid ? "bg-bg/95 shadow-[0_1px_0_#ffffff12] backdrop-blur-md" : "bg-linear-to-b from-black/80 to-transparent"
-        } ${hidden && !searching ? "max-lg:-translate-y-full" : ""}`}
-      >
+      <header className="fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)]">
+        {/* Background layers: the glass fades in via opacity (backdrop-filter itself is never animated). */}
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-0 bg-linear-to-b from-black/80 to-transparent transition-opacity duration-400 ease-cine ${solid ? "opacity-0" : "opacity-100"}`} />
+        <div aria-hidden="true" className={`glass-strong pointer-events-none absolute inset-0 transition-opacity duration-400 ease-cine ${solid ? "opacity-100" : "opacity-0"}`} />
         <div className="relative flex h-17 items-center gap-8 px-[4vw] max-lg:h-14 max-lg:gap-3">
           <Link href="/" aria-label="Hanabi, inicio" className="flex shrink-0 items-center gap-2 text-[28px] font-black tracking-[0.08em] text-accent max-lg:text-[21px]">
             <HanabiMark />
@@ -60,15 +52,14 @@ export function Header() {
           </Link>
 
           <nav aria-label="Principal" className="max-lg:hidden">
-            <ul className="flex gap-6">
+            <ul className="glass-pill flex gap-1 rounded-full p-1">
               {NAV.map(({ href, label }) => (
                 <li key={href}>
                   <Link
                     href={href}
                     aria-current={isActive(pathname, href) ? "page" : undefined}
-                    className="relative py-1 text-[15px] text-muted transition-colors hover:text-ink aria-[current=page]:font-bold aria-[current=page]:text-ink
-                      after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded after:bg-accent after:transition-transform after:duration-300 after:ease-cine
-                      hover:after:scale-x-100 aria-[current=page]:after:scale-x-100"
+                    className="flex items-center rounded-full px-4 py-1.5 text-[15px] text-muted transition-[color,background-color,box-shadow] duration-200 hover:bg-white/10 hover:text-ink
+                      aria-[current=page]:bg-white/18 aria-[current=page]:font-bold aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_0_1px_0_#ffffff40,0_2px_8px_-2px_#0008]"
                   >
                     {label}
                     {href === "/mi-lista" && myListCount > 0 && <Badge>{myListCount}</Badge>}
@@ -85,19 +76,22 @@ export function Header() {
       </header>
 
       {/* Tab bar for phones/tablets. Outside <header>: its backdrop-filter would contain this fixed bar. */}
-      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
-        <ul className="mx-auto grid max-w-xl grid-cols-5">
+      <nav
+        aria-label="Secciones"
+        className="glass-strong fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+8px)] z-50 mx-auto max-w-xl rounded-[28px] lg:hidden"
+      >
+        <ul className="grid grid-cols-5 p-1">
           {NAV.map(({ href, label, icon: navIcon }) => (
             <li key={href}>
               <Link
                 href={href}
                 aria-current={isActive(pathname, href) ? "page" : undefined}
-                className="group relative flex h-15 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted transition-colors aria-[current=page]:text-ink"
+                className="group relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold text-muted transition-[color,background-color,box-shadow] duration-300 ease-cine aria-[current=page]:bg-white/16 aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_0_1px_0_#ffffff40,inset_0_0_0_1px_#ffffff14]"
               >
-                <span className="relative grid h-7 w-12 place-items-center rounded-full transition duration-300 ease-cine group-active:scale-90 group-aria-[current=page]:bg-accent/20 group-aria-[current=page]:text-accent">
+                <span className="relative grid h-7 w-12 place-items-center transition-[scale,color] duration-300 ease-cine group-active:scale-90 group-aria-[current=page]:text-accent-soft">
                   {navIcon}
                   {href === "/mi-lista" && myListCount > 0 && (
-                    <span className="absolute -top-1 right-0.5 grid min-w-4.5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">{myListCount}</span>
+                    <span className="absolute -top-1 right-0.5 grid min-w-4.5 place-items-center rounded-full bg-accent-strong px-1 text-[10px] font-bold text-white shadow-[0_0_0_2px_#14141c]">{myListCount}</span>
                   )}
                 </span>
                 {label}
@@ -111,7 +105,7 @@ export function Header() {
 }
 
 function Badge({ children }: { children: ReactNode }) {
-  return <span className="ml-1.5 rounded bg-accent px-1.5 text-xs font-bold text-white">{children}</span>;
+  return <span className="ml-1.5 rounded-full bg-accent-strong px-1.5 text-xs font-bold text-white">{children}</span>;
 }
 
 const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
@@ -184,10 +178,10 @@ function SearchBox({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => 
           // Always open on desktop; on phones `open` expands it (invisible keeps it out of tab order and the a11y tree).
           // `visibility` stays out of the transition: mid-transition it is still hidden, so focus() would fail.
           // Other animated properties are listed explicitly (never transition-all) for the same reason.
-          className={`h-9.5 w-64 rounded-lg border border-white/15 bg-white/8 pr-3 pl-10 text-sm text-ink shadow-[inset_0_1px_0_#ffffff14] backdrop-blur-md transition-[width,opacity,border-color,background-color,box-shadow] duration-300 ease-cine placeholder:text-muted hover:border-white/30 focus:border-accent/80 focus:bg-white/10 focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-accent)_25%,transparent)] focus:outline-none lg:w-72 lg:focus:w-80 peer ${
+          className={`glass h-9.5 w-64 rounded-full pr-3 pl-10 text-sm text-ink transition-[width,opacity,border-color,background-color,box-shadow] duration-300 ease-cine placeholder:text-muted focus:[--g-ring:0_0_0_1.5px_var(--color-accent),0_0_0_5px_color-mix(in_oklab,var(--color-accent)_28%,transparent)] focus:outline-none lg:w-72 lg:focus:w-80 peer ${
             open
-              ? "max-lg:w-full max-lg:border-accent/80 max-lg:text-base"
-              : "max-lg:pointer-events-none max-lg:invisible max-lg:w-9.5 max-lg:border-transparent max-lg:opacity-0"
+              ? "max-lg:w-full max-lg:text-base max-lg:[--g-ring:0_0_0_1.5px_var(--color-accent)]"
+              : "max-lg:pointer-events-none max-lg:invisible max-lg:w-9.5 max-lg:opacity-0"
           }`}
         />
         {/* Desktop: the input is always open, so this is a plain submit ("Buscar"). Empty submit just focuses the input. */}
@@ -213,7 +207,7 @@ function SearchBox({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => 
         {!query && (
           <kbd
             aria-hidden="true"
-            className="pointer-events-none absolute right-2.5 grid h-5 min-w-5 place-items-center rounded border border-white/20 bg-white/10 px-1 font-sans text-[11px] font-semibold text-muted transition-opacity duration-200 peer-focus:opacity-0 max-lg:hidden"
+            className="pointer-events-none absolute right-2.5 grid h-5 min-w-5 place-items-center rounded-md border border-white/20 bg-white/10 px-1 font-sans text-[11px] font-semibold text-muted transition-opacity duration-200 peer-focus:opacity-0 max-lg:hidden"
           >
             /
           </kbd>
