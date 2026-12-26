@@ -7,6 +7,7 @@ import { BackButton } from "@/components/BackButton";
 import { EpisodeEmbed } from "@/components/EpisodeEmbed";
 import { LoadError } from "@/components/LoadError";
 import { MyListButton } from "@/components/MyListButton";
+import { Synopsis } from "../../Synopsis";
 import { PlayerSkeleton } from "@/components/Skeletons";
 import { getAnimeDetail, toCard, type AnimeDetail } from "@/lib/anilist";
 import { getEpisodeEmbed } from "@/lib/anikoto-server";
@@ -100,7 +101,7 @@ async function EpisodePlayer({
 
         {!nav.episode.aired ? (
           <Backdrop anime={anime}>
-            <span className="rounded bg-black/75 px-2 py-0.5 text-xs font-extrabold">
+            <span className="glass-pill rounded-full px-3 py-0.5 text-xs font-extrabold [--g-dim:0.4]">
               EP {number}
             </span>
             <h2 className="mt-3 text-xl font-black md:text-3xl">
@@ -111,14 +112,14 @@ async function EpisodePlayer({
             </p>
             <Link
               href={`/anime/${anime.id}`}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-bold text-black transition hover:-translate-y-0.5 hover:bg-[#ffd6e2]"
+              className="btn-primary mt-5"
             >
               Ver la ficha del anime
             </Link>
           </Backdrop>
         ) : candidates.length === 0 ? (
           <Backdrop anime={anime}>
-            <span className="rounded bg-black/75 px-2 py-0.5 text-xs font-extrabold">
+            <span className="glass-pill rounded-full px-3 py-0.5 text-xs font-extrabold [--g-dim:0.4]">
               EP {number}
             </span>
             <h2 className="mt-3 text-xl font-black md:text-3xl">
@@ -132,14 +133,14 @@ async function EpisodePlayer({
                 href={official}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 font-bold text-black transition hover:-translate-y-0.5 hover:bg-[#ffd6e2]"
+                className="btn-primary mt-5"
               >
                 Ver en {site}
               </a>
             )}
           </Backdrop>
         ) : (
-          <div className="relative aspect-video w-full animate-pop overflow-hidden bg-black md:rounded-xl">
+          <div className="relative aspect-video w-full animate-pop overflow-hidden bg-black md:rounded-2xl">
             <EpisodeEmbed
               candidates={candidates}
               title={`${label} de ${title}`}
@@ -153,21 +154,23 @@ async function EpisodePlayer({
 
         {nav.episode.aired && (
           <div className="flex flex-wrap items-center gap-2 px-[4vw] py-3 md:px-4">
-            {(["sub", "dub"] as const).map((l) => (
-              <Link
-                key={l}
-                href={`/ver/${anime.id}/${number}?lang=${l}`}
-                scroll={false}
-                aria-current={lang === l ? "true" : undefined}
-                className={`rounded-lg px-3 py-1.5 text-sm font-bold transition ${
-                  lang === l
-                    ? "bg-white text-black"
-                    : "border border-white/25 hover:bg-white/10"
-                }`}
-              >
-                {l === "sub" ? "Subtitulado" : "Doblado"}
-              </Link>
-            ))}
+            <div role="group" aria-label="Idioma" className="glass-pill flex gap-1 rounded-full p-1">
+              {(["sub", "dub"] as const).map((l) => (
+                <Link
+                  key={l}
+                  href={`/ver/${anime.id}/${number}?lang=${l}`}
+                  scroll={false}
+                  aria-current={lang === l ? "true" : undefined}
+                  className={`rounded-full px-4 py-1.5 text-sm font-bold transition-[color,background-color,box-shadow] duration-200 ${
+                    lang === l
+                      ? "bg-white text-black shadow-[0_2px_10px_-2px_#0008]"
+                      : "text-ink hover:bg-white/12"
+                  }`}
+                >
+                  {l === "sub" ? "Subtitulado" : "Doblado"}
+                </Link>
+              ))}
+            </div>
             {official && (
               <a
                 href={official}
@@ -186,7 +189,7 @@ async function EpisodePlayer({
         <div className="mx-auto max-w-350 px-[4vw] py-8 md:px-4">
           <div className="flex gap-6 max-md:flex-col">
             <div
-              className="relative hidden aspect-2/3 w-32 shrink-0 overflow-hidden rounded-lg md:block"
+              className="relative hidden aspect-2/3 w-32 shrink-0 overflow-hidden rounded-xl shadow-[0_0_0_1px_#ffffff26] md:block"
               style={{ backgroundColor: anime.coverImage.color ?? "#15151d" }}
             >
               <Image
@@ -197,7 +200,7 @@ async function EpisodePlayer({
                 className="object-cover"
               />
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-col">
               <p className="text-sm font-bold text-match">{label}</p>
               <h1 className="text-[clamp(22px,3vw,36px)] leading-tight font-black">
                 {title}
@@ -207,19 +210,15 @@ async function EpisodePlayer({
                 {anime.seasonYear && <span>{anime.seasonYear}</span>}
                 <span>{formatLabel(anime.format, anime.episodes)}</span>
               </div>
-              {cleanDescription(anime.description).map((p, i) => (
-                <p key={i} lang="en" className="mt-3 max-w-3xl text-[15px] leading-relaxed text-[#d6d6de]">
-                  {p}
-                </p>
-              ))}
+              <Synopsis paragraphs={cleanDescription(anime.description)} />
               <nav
                 aria-label="Navegación entre episodios"
-                className="mt-5 flex flex-wrap gap-3"
+                className="mt-5 grid grid-cols-2 gap-3 max-md:order-1 max-md:mt-4 max-md:mb-5 md:flex md:flex-wrap"
               >
                 {nav.prev != null && (
                   <Link
                     href={`/ver/${anime.id}/${nav.prev}${lang === "dub" ? "?lang=dub" : ""}`}
-                    className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-5 py-3 font-bold transition hover:bg-white/10"
+                    className={`btn-glass max-md:min-h-12 max-md:px-3 max-md:text-center max-md:text-sm max-md:leading-tight ${nav.next == null ? "max-md:col-span-2" : ""}`}
                   >
                     ← Episodio {nav.prev}
                   </Link>
@@ -227,18 +226,18 @@ async function EpisodePlayer({
                 {nav.next != null && (
                   <Link
                     href={`/ver/${anime.id}/${nav.next}${lang === "dub" ? "?lang=dub" : ""}`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-bold text-black transition hover:-translate-y-0.5 hover:bg-[#ffd6e2]"
+                    className={`btn-primary max-md:min-h-12 max-md:px-3 max-md:text-center max-md:text-sm max-md:leading-tight ${nav.prev == null ? "max-md:col-span-2" : ""}`}
                   >
                     Episodio {nav.next} →
                   </Link>
                 )}
                 <Link
                   href={`/anime/${anime.id}`}
-                  className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-5 py-3 font-bold transition hover:bg-white/10"
+                  className="btn-glass max-md:min-h-12 max-md:px-3 max-md:text-center max-md:text-sm max-md:leading-tight"
                 >
                   Temporadas y episodios
                 </Link>
-                <MyListButton anime={toCard(anime)} />
+                <MyListButton anime={toCard(anime)} className="max-md:min-h-12 max-md:px-3 max-md:text-center max-md:text-sm max-md:leading-tight" />
               </nav>
             </div>
           </div>
@@ -257,10 +256,10 @@ async function EpisodePlayer({
                         }`}
                         aria-current={current ? "page" : undefined}
                         aria-label={`Episodio ${e.number}`}
-                        className={`grid h-10 min-w-12 place-items-center rounded-lg px-3 text-sm font-extrabold transition ${
+                        className={`grid h-11 min-w-12 place-items-center rounded-xl px-3 text-sm font-extrabold transition-[background-color,color,box-shadow] duration-200 ${
                           current
-                            ? "bg-white text-black"
-                            : "bg-surface hover:bg-white/15"
+                            ? "bg-white text-black shadow-[0_2px_10px_-2px_#0008]"
+                            : "glass-flat"
                         }`}
                       >
                         {e.number}
@@ -287,7 +286,7 @@ function Backdrop({
 }) {
   return (
     <div
-      className="relative grid aspect-video w-full place-items-center overflow-hidden md:rounded-xl"
+      className="relative grid aspect-video w-full place-items-center overflow-hidden max-md:aspect-auto max-md:min-h-[56.25vw] max-md:py-6 md:rounded-2xl"
       style={{ backgroundColor: anime.coverImage.color ?? "#15151d" }}
     >
       <Image
@@ -298,7 +297,7 @@ function Backdrop({
         quality={40}
         className="scale-110 object-cover blur-md brightness-[.35]"
       />
-      <div className="relative animate-rise px-6 text-center">{children}</div>
+      <div className="glass-strong relative mx-4 animate-rise rounded-3xl px-8 py-7 text-center max-sm:px-5">{children}</div>
     </div>
   );
 }

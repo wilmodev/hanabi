@@ -6,7 +6,8 @@ import type { Candidate } from "@/lib/megaplay";
 import { useRouteVisible } from "./useRouteVisible";
 
 const ORIGIN = "https://megaplay.buzz";
-const WATCHDOG_MS = 12_000;
+// A source that sends no message at all in this time counts as dead. Some servers take over 12s to boot.
+const WATCHDOG_MS = 20_000;
 
 export function EpisodeEmbed({
   candidates,
@@ -59,9 +60,9 @@ export function EpisodeEmbed({
       }
       if (!data || typeof data !== "object") return;
 
-      if (data.event === "time") {
-        if (timer.current) clearTimeout(timer.current);
-      }
+      // Any player message (PLAYER_READY, PIP_STATE, time...) proves the source loaded. Waiting for
+      // "time" alone killed working sources whenever playback had not started (e.g. iOS blocks autoplay).
+      if (timer.current) clearTimeout(timer.current);
       if (data.event === "complete") setFinished(true);
       if (data.event === "error") next();
     }
@@ -86,7 +87,7 @@ export function EpisodeEmbed({
               href={officialHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-block rounded-lg border border-white/30 px-5 py-2.5 font-bold"
+              className="btn-glass mt-4"
             >
               Ver en {officialSite}
             </a>
@@ -112,7 +113,7 @@ export function EpisodeEmbed({
         />
       )}
       {index > 0 && (
-        <span className="absolute top-2 left-2 rounded bg-black/70 px-2 py-0.5 text-xs font-bold">
+        <span className="glass-flat absolute top-2 left-2 rounded-full px-3 py-0.5 text-xs font-bold">
           Servidor {index + 1}
         </span>
       )}
@@ -120,7 +121,7 @@ export function EpisodeEmbed({
         <Link
           href={nextHref}
           autoFocus
-          className="absolute right-4 bottom-16 animate-rise rounded-lg bg-white px-5 py-3 font-bold text-black shadow-[0_10px_30px_-6px_#000c] transition hover:-translate-y-0.5 hover:bg-[#ffd6e2] max-md:right-2 max-md:bottom-12 max-md:px-4 max-md:py-2 max-md:text-sm"
+          className="btn-primary absolute right-4 bottom-16 animate-rise shadow-[0_10px_30px_-6px_#000c] max-md:right-2 max-md:bottom-12 max-md:px-4 max-md:py-2 max-md:text-sm"
         >
           Siguiente: {nextLabel ?? "episodio"} →
         </Link>
