@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { SocialBar } from "@/components/ads/SocialBar";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { InfoModal } from "@/components/InfoModal";
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Footer />
         <InfoModal />
+        <SocialBar />
       </body>
     </html>
   );

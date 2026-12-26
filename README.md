@@ -20,6 +20,12 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Ads (Adsterra)
+
+Ads (Social Bar, Native Banner and 728×90 / 320×50 banners) render only in production builds. The units live in
+`src/lib/ads.ts`. To turn them off in a production build, set `NEXT_PUBLIC_ADS=off` **at build time** (it is
+inlined by Next.js, so changing it needs a rebuild). Any other value, or leaving it unset, keeps ads on in production.
+
 ## Anikoto episode lookup
 
 When a user opens `/ver/{anilistId}/{episode}`, the server finds the Anikoto `episode_embed_id` and plays

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { NativeAd } from "@/components/ads/NativeAd";
 import { BackButton } from "@/components/BackButton";
 import { EpisodeEmbed } from "@/components/EpisodeEmbed";
 import { LoadError } from "@/components/LoadError";
@@ -183,6 +184,9 @@ async function EpisodePlayer({
             )}
           </div>
         )}
+
+        {/* Below the player block, never inside or over it. */}
+        <NativeAd className="mx-[4vw] md:mx-4" />
       </div>
 
       <section className="bg-bg">

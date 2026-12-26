@@ -29,7 +29,7 @@ export default function Page() {
           title: "Uso de la información",
           body: (
             <p>
-              Tu lista se usa solo para mostrártela a vos. Los registros técnicos sirven para mantener el sitio funcionando y detectar errores. No vendemos ni
+              Tu lista se usa solo para mostrártela a ti. Los registros técnicos sirven para mantener el sitio funcionando y detectar errores. No vendemos ni
               compartimos datos personales, salvo que una ley nos obligue.
             </p>
           ),
@@ -39,7 +39,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                Hanabi no usa Google Analytics, AdSense ni otras herramientas de publicidad o analítica. Las imágenes y los datos del catálogo provienen de{" "}
+                Hanabi no usa Google Analytics ni otras herramientas de analítica. Las imágenes y los datos del catálogo provienen de{" "}
                 <a className="text-accent-soft underline" href="https://anilist.co/terms">
                   AniList
                 </a>{" "}
@@ -53,6 +53,21 @@ export default function Page() {
               <p>
                 Cuando abres un episodio sales hacia una plataforma externa, como Crunchyroll, que aplica su propia política de privacidad y sus propias cookies.
               </p>
+            </>
+          ),
+        },
+        {
+          title: "Publicidad",
+          body: (
+            <>
+              <p>
+                Los anuncios de Hanabi los sirve{" "}
+                <a className="text-accent-soft underline" href="https://adsterra.com/privacy-policy/">
+                  Adsterra
+                </a>
+                , que puede usar cookies y tecnologías similares según su propia política de privacidad. No controlamos qué datos recoge.
+              </p>
+              <p>Si usas un bloqueador de anuncios, simplemente no verás la publicidad; el resto del sitio funciona igual.</p>
             </>
           ),
         },

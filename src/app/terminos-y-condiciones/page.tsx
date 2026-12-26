@@ -53,7 +53,7 @@ export default function Page() {
           body: (
             <p>
               El sitio depende de AniList para los datos y enlaza a plataformas de streaming. No controlamos su disponibilidad ni su contenido, y cada servicio
-              es responsable de sus propias políticas. Hanabi no muestra publicidad. Para saber qué datos se guardan, lee la{" "}
+              es responsable de sus propias políticas. Hanabi muestra publicidad de terceros (Adsterra). Para saber qué datos se guardan, lee la{" "}
               <Link className="text-accent-soft underline" href="/politica-de-privacidad">
                 Política de Privacidad
               </Link>

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BannerAd } from "@/components/ads/BannerAd";
 import { EpisodeCard } from "@/components/EpisodeCard";
 import { LoadError } from "@/components/LoadError";
 import { MyListButton } from "@/components/MyListButton";
@@ -116,6 +117,8 @@ async function Detail({ params }: { params: Params }) {
       <Suspense fallback={<EpisodesSkeleton />}>
         <Episodes id={id} animeId={anime.id} title={title} fallbackThumb={fallbackThumb} baseEpisodes={anime.episodeList} />
       </Suspense>
+
+      <BannerAd className="mx-[4vw]" />
 
       {relatedCandidates.length > 0 && (
         <Suspense fallback={<RelatedSkeleton />}>

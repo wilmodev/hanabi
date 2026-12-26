@@ -1,3 +1,5 @@
+import { BannerAd } from "@/components/ads/BannerAd";
+import { NativeAd } from "@/components/ads/NativeAd";
 import { AllAnime } from "@/components/AllAnime";
 import { AnimeCard } from "@/components/AnimeCard";
 import { Hero } from "@/components/Hero";
@@ -24,10 +26,12 @@ export default async function Home() {
         <Row id="temporada" title="En emisión esta temporada">
           {data.season.map((a) => <AnimeCard key={a.id} anime={a} />)}
         </Row>
+        <NativeAd className="mx-[4vw] -mt-6 max-md:-mt-4" />
         <Row id="mejores" title="Los mejor puntuados de la historia">
           {data.topRated.map((a) => <AnimeCard key={a.id} anime={a} />)}
         </Row>
         <AllAnime initial={popular} />
+        <BannerAd className="mx-[4vw]" />
       </main>
     </>
   );
