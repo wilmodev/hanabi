@@ -3,7 +3,7 @@
 import type { Anime } from "@/lib/anilist";
 import { isInList, useUiStore } from "@/store/useUiStore";
 
-export function MyListButton({ anime }: { anime: Anime }) {
+export function MyListButton({ anime, className = "" }: { anime: Anime; className?: string }) {
   const inList = useUiStore((s) => isInList(s, anime.id));
   const toggleMyList = useUiStore((s) => s.toggleMyList);
   return (
@@ -11,7 +11,7 @@ export function MyListButton({ anime }: { anime: Anime }) {
       type="button"
       aria-pressed={inList}
       onClick={() => toggleMyList(anime)}
-      className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-bold text-black transition hover:-translate-y-0.5 hover:bg-[#ffd6e2] active:scale-97"
+      className={`btn-glass [--g-dim:0.3] ${className}`}
     >
       {inList ? "✓ En Mi lista" : "＋ Mi lista"}
     </button>

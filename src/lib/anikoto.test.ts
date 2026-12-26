@@ -97,7 +97,7 @@ test("episodeResponse returns 502 when the lookup rejects with a plain Error", a
     });
     assert.deepEqual(await json(res), {
       status: 502,
-      body: { error: "No se pudo consultar animesdb o la API de Anikoto" },
+      body: { error: "No se pudo consultar la API de Anikoto" },
     });
   } finally {
     console.error = original;
