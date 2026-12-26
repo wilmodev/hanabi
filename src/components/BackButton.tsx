@@ -10,7 +10,7 @@ export function BackButton({ fallbackHref }: { fallbackHref: string }) {
       type="button"
       onClick={() => (window.history.length > 1 ? router.back() : router.push(fallbackHref))}
       aria-label="Volver"
-      className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-xl transition hover:bg-white/20 active:scale-90"
+      className="glass-pill grid size-10 shrink-0 place-items-center rounded-full text-xl transition-[scale,background-color] duration-200 active:scale-90"
     >
       ←
     </button>

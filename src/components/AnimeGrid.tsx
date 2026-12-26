@@ -15,7 +15,7 @@ export function AnimeGrid({ title, subtitle, items, empty }: Props) {
       ) : (
         <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-3 gap-y-24 pb-20 max-md:grid-cols-2 max-md:gap-y-6">
           {items.map((a) => (
-            <li key={a.id}>
+            <li key={a.id} className="relative hover:z-20 focus-within:z-20">
               <AnimeCard anime={a} layout="grid" />
             </li>
           ))}

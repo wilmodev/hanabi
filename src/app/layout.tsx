@@ -8,7 +8,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Hanabi — Anime en streaming", template: "%s · Hanabi" },
-  description: "Descubrí qué anime está en tendencia, qué se emite esta temporada y los mejor puntuados.",
+  description: "Descubre qué anime está en tendencia, qué se emite esta temporada y los mejor puntuados.",
 };
 
 export const viewport: Viewport = {
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es">
-      <body className="font-sans max-lg:pb-[calc(60px+env(safe-area-inset-bottom))]">
+      <body className="font-sans max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]">
         <a href="#contenido" className="absolute -left-[999px] top-2 z-100 bg-white px-3 py-2 text-black focus:left-2">
           Saltar al contenido
         </a>

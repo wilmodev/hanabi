@@ -1,5 +1,5 @@
-import { SearchSkeleton } from "@/components/Skeletons";
+import { SearchResultsSkeleton } from "./SearchResultsSkeleton";
 
 export default function Loading() {
-  return <SearchSkeleton />;
+  return <SearchResultsSkeleton />;
 }

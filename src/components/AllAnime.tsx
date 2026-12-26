@@ -45,7 +45,9 @@ export function AllAnime({ initial }: Props) {
         {items.map((a, i) => (
           <li
             key={a.id}
-            className={i >= batchStart && batchStart > 0 ? "animate-rise" : undefined}
+            // z-index lives on the <li>: the entrance animation makes each item its own stacking context,
+            // so the card's hover:z-10 alone could not lift the expanded panel above the next row.
+            className={`relative hover:z-20 focus-within:z-20 ${i >= batchStart && batchStart > 0 ? "animate-rise" : ""}`}
             style={i >= batchStart && batchStart > 0 ? { animationDelay: `${(i - batchStart) * 40}ms` } : undefined}
           >
             <AnimeCard anime={a} layout="grid" />
@@ -57,7 +59,7 @@ export function AllAnime({ initial }: Props) {
       <div className="flex flex-col items-center gap-3" aria-live="polite">
         {failed && (
           <p role="alert" className="text-accent-soft">
-            No pudimos cargar más animes. Revisá tu conexión y probá de nuevo.
+            No pudimos cargar más animes. Revisa tu conexión y prueba de nuevo.
           </p>
         )}
         {hasNext ? (
@@ -65,12 +67,12 @@ export function AllAnime({ initial }: Props) {
             type="button"
             onClick={loadMore}
             disabled={pending}
-            className="rounded-lg border border-white/30 bg-surface px-8 py-3 font-bold transition duration-200 ease-cine hover:-translate-y-0.5 hover:border-accent disabled:cursor-wait disabled:opacity-60"
+            className="btn-glass px-8 disabled:cursor-wait disabled:opacity-60"
           >
             {pending ? "Cargando…" : failed ? "Reintentar" : "Cargar más"}
           </button>
         ) : (
-          <p className="text-sm text-muted">Llegaste al final del catálogo. ¡Mirá todo eso! 🎆</p>
+          <p className="text-sm text-muted">Llegaste al final del catálogo. ¡Mira todo eso! 🎆</p>
         )}
       </div>
     </section>

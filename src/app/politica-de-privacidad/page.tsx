@@ -15,8 +15,8 @@ export default function Page() {
           body: (
             <>
               <p>
-                <strong className="text-ink">En tu navegador:</strong> lo que agregás a “Mi lista” y los “Me gusta” se guardan en el almacenamiento local
-                (localStorage) de tu dispositivo. No se envían a ningún servidor nuestro y desaparecen si borrás los datos del sitio.
+                <strong className="text-ink">En tu navegador:</strong> lo que agregas a “Mi lista” y los “Me gusta” se guardan en el almacenamiento local
+                (localStorage) de tu dispositivo. No se envían a ningún servidor nuestro y desaparecen si borras los datos del sitio.
               </p>
               <p>
                 <strong className="text-ink">En el servidor:</strong> como cualquier sitio web, el servidor que aloja Hanabi puede registrar datos técnicos de cada
@@ -51,7 +51,7 @@ export default function Page() {
                 propia política de privacidad.
               </p>
               <p>
-                Cuando abrís un episodio salís hacia una plataforma externa, como Crunchyroll, que aplica su propia política de privacidad y sus propias cookies.
+                Cuando abres un episodio sales hacia una plataforma externa, como Crunchyroll, que aplica su propia política de privacidad y sus propias cookies.
               </p>
             </>
           ),
@@ -71,7 +71,7 @@ export default function Page() {
         },
         {
           title: "Contacto",
-          body: <p>Si tenés dudas sobre esta política o sobre tus datos, escribinos por los canales de contacto del sitio.</p>,
+          body: <p>Si tienes dudas sobre esta política o sobre tus datos, escríbenos por los canales de contacto del sitio.</p>,
         },
       ]}
     />

@@ -4,7 +4,7 @@ import { getEpisodeEmbed } from "@/lib/anikoto-server";
 /**
  * GET /api/anikoto/{anilistId}/{episode}
  * 200 { anilistId, episode, anikotoId, episodeEmbedId }
- * 400 invalid ids · 404 not in animesdb or no such episode · 502 database or Anikoto API failure
+ * 400 invalid ids · 404 not in the Anikoto map or no such episode · 502 Anikoto API failure
  */
 export async function GET(
   _request: Request,

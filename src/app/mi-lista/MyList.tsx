@@ -19,9 +19,9 @@ export function MyList() {
       empty={
         <div className="max-w-md">
           <p className="mb-5 text-muted">
-            Todavía no guardaste nada. Tocá <b className="text-ink">＋</b> en cualquier tarjeta o “＋ Mi lista” en la ficha de un anime.
+            Todavía no has guardado nada. Toca <b className="text-ink">＋</b> en cualquier tarjeta o “＋ Mi lista” en la ficha de un anime.
           </p>
-          <Link href="/" className="rounded-lg bg-white px-6 py-3 font-bold text-black">
+          <Link href="/" className="btn-primary">
             Explorar el inicio
           </Link>
         </div>
