@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import {
   authorizeCron,
   buildAnikotoMap,
+  CrawlDeadlineError,
+  CrawlPageError,
+  classifyCrawlError,
   crawlAnikotoMap,
   evaluateCrawl,
+  rebuildFailureResponse,
   parseRecentAnimePage,
   validateMap,
 } from "./anikoto-map.ts";
@@ -244,4 +248,158 @@ test("crawlAnikotoMap rejects when a re-read page fails", async () => {
     crawlAnikotoMap({ fetch: f, sleep: async () => {}, minIntervalMs: 0, maxRetries: 1 }),
     /page 1/,
   );
+});
+
+// ---- U1: sanitized, distinct errors ----
+
+test("rebuildFailureResponse maps every stage to a fixed status and body", () => {
+  assert.deepEqual(rebuildFailureResponse({ stage: "unauthorized" }), {
+    status: 401,
+    body: { ok: false, error: "unauthorized" },
+  });
+  assert.deepEqual(rebuildFailureResponse({ stage: "misconfigured" }), {
+    status: 500,
+    body: { ok: false, error: "misconfigured" },
+  });
+  assert.deepEqual(rebuildFailureResponse({ stage: "crawl", page: 7 }), {
+    status: 502,
+    body: { ok: false, error: "crawl_failed", page: 7 },
+  });
+  assert.deepEqual(rebuildFailureResponse({ stage: "crawl" }), {
+    status: 502,
+    body: { ok: false, error: "crawl_failed" },
+  });
+  assert.deepEqual(rebuildFailureResponse({ stage: "validation", entries: 12, required: 5000 }), {
+    status: 422,
+    body: { ok: false, error: "validation_failed", entries: 12, required: 5000 },
+  });
+  assert.deepEqual(rebuildFailureResponse({ stage: "write" }), {
+    status: 503,
+    body: { ok: false, error: "write_failed" },
+  });
+  assert.deepEqual(rebuildFailureResponse({ stage: "deadline" }), {
+    status: 504,
+    body: { ok: false, error: "deadline_exceeded" },
+  });
+});
+
+test("rebuildFailureResponse never leaks extra fields such as raw error text", () => {
+  const dirty = { stage: "crawl", page: 3, message: "secret upstream text", error: new Error("boom") };
+  const { body } = rebuildFailureResponse(dirty as never);
+  assert.deepEqual(Object.keys(body).sort(), ["error", "ok", "page"]);
+  assert.ok(!JSON.stringify(body).includes("secret upstream text"));
+});
+
+test("classifyCrawlError separates deadline, page failures and unknown errors", () => {
+  assert.deepEqual(classifyCrawlError(new CrawlDeadlineError("late")), { stage: "deadline" });
+  assert.deepEqual(classifyCrawlError(new CrawlPageError(4, new Error("HTTP 500"))), { stage: "crawl", page: 4 });
+  assert.deepEqual(classifyCrawlError(new Error("whatever")), { stage: "crawl" });
+  assert.deepEqual(classifyCrawlError("string"), { stage: "crawl" });
+});
+
+test("a failing crawl rejects with a CrawlPageError carrying the page", async () => {
+  const bad = () => new Response("boom", { status: 500 });
+  const { fetchFn } = fakeApi(3, { 2: [bad(), bad(), bad()] });
+  await assert.rejects(
+    crawlAnikotoMap({ fetch: fetchFn, sleep: async () => {}, minIntervalMs: 0, maxRetries: 2 }),
+    (e: unknown) => e instanceof CrawlPageError && e.page === 2 && /page 2/.test(e.message),
+  );
+});
+
+test("evaluateCrawl failures report entries and required counts", () => {
+  const few = evaluateCrawl({ rows: [{ id: 1, aniId: 1, title: "a" }], total: 1, pages: 1 });
+  assert.deepEqual(few, {
+    ok: false,
+    reason: (few as { reason: string }).reason,
+    entries: 1,
+    required: 5000,
+  });
+  const partial = evaluateCrawl({ rows: [{ id: 1, aniId: 1, title: "a" }], total: 100, pages: 1 });
+  assert.equal(partial.ok, false);
+  assert.equal((partial as { entries: number }).entries, 1);
+  assert.equal((partial as { required: number }).required, 90);
+});
+
+// ---- U2: internal deadline ----
+
+test("deadline aborts before a long Retry-After would cross it", async () => {
+  const { calls, fetchFn } = fakeApi(3, {
+    2: [new Response("slow", { status: 429, headers: { "Retry-After": "60" } })],
+  });
+  let clock = 0;
+  const sleeps: number[] = [];
+  await assert.rejects(
+    crawlAnikotoMap({
+      fetch: fetchFn,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+      now: () => clock,
+      minIntervalMs: 0,
+      deadline: 30_000,
+    }),
+    (e: unknown) => e instanceof CrawlDeadlineError,
+  );
+  assert.equal(calls.length, 2); // page 1, page 2 (429); no retry and no 60 s sleep
+  assert.deepEqual(sleeps, []);
+});
+
+test("deadline aborts instead of starting a request that could not finish", async () => {
+  const { calls, fetchFn } = fakeApi(3);
+  let clock = 0;
+  await assert.rejects(
+    crawlAnikotoMap({
+      fetch: fetchFn,
+      sleep: async (ms) => void (clock += ms),
+      now: () => clock,
+      minIntervalMs: 2100,
+      timeoutMs: 15_000,
+      deadline: 10_000, // page 1 fits (15 s timeout does not, so even the first request is refused)
+    }),
+    CrawlDeadlineError,
+  );
+  assert.equal(calls.length, 0);
+});
+
+test("deadline aborts when the pacing sleep would cross it, never returning partial rows", async () => {
+  const { calls, fetchFn } = fakeApi(10);
+  let clock = 0;
+  const result = await crawlAnikotoMap({
+    fetch: fetchFn,
+    sleep: async (ms) => void (clock += ms),
+    now: () => clock,
+    minIntervalMs: 2100,
+    timeoutMs: 1000,
+    deadline: 1_000_000,
+  }).then((v) => ({ v }), (e) => ({ e }));
+  assert.ok("v" in result); // sanity: ample deadline succeeds
+
+  clock = 0;
+  const tight = await crawlAnikotoMap({
+    fetch: fetchFn,
+    sleep: async (ms) => void (clock += ms),
+    now: () => clock,
+    minIntervalMs: 2100,
+    timeoutMs: 1000,
+    deadline: 8_000, // only ~3 pages fit
+  }).then((v) => ({ v }), (e) => ({ e }));
+  assert.ok("e" in tight);
+  assert.ok(tight.e instanceof CrawlDeadlineError);
+  assert.ok(!("v" in tight));
+  assert.ok(calls.length > 0);
+});
+
+test("a normal crawl under the deadline still succeeds", async () => {
+  const { fetchFn } = fakeApi(3);
+  let clock = 0;
+  const out = await crawlAnikotoMap({
+    fetch: fetchFn,
+    sleep: async (ms) => void (clock += ms),
+    now: () => clock,
+    minIntervalMs: 2100,
+    timeoutMs: 15_000,
+    deadline: 270_000,
+  });
+  assert.deepEqual(out.rows.map((r) => r.id), [1, 2, 3]);
 });

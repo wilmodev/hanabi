@@ -42,3 +42,7 @@ regenerated every 6 hours by a GitHub Actions schedule calling a protected endpo
   (stops at the first page adding nothing, max 5 pages, same pacing/retry/timeout; a failed re-read fails the crawl).
   Cost: +1 request (~2.1 s) normally, +5 (~10.5 s) worst case, against the 300 s `maxDuration` (crawl ~236 s).
   Also reworded the stale "MySQL INT range" comment in `src/lib/anikoto.ts`.
+- L7 (user, verbatim): "hazlo" — approving the offer to fix the native-review advisories in separate commits:
+  R4-002 (route.ts:47-51: the 502 body returns the raw error message, and a Blob write failure is reported as "crawl failed")
+  and R4-001 (workflow: ~236 s crawl vs 300 s maxDuration; a slow API run fails with no retry until the next 6-hour tick).
+  Also the verifier advisory: the crawl has no internal deadline, so a slow crawl is killed (504) instead of returning a clean error.
