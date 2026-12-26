@@ -45,7 +45,9 @@ export function AllAnime({ initial }: Props) {
         {items.map((a, i) => (
           <li
             key={a.id}
-            className={i >= batchStart && batchStart > 0 ? "animate-rise" : undefined}
+            // z-index lives on the <li>: the entrance animation makes each item its own stacking context,
+            // so the card's hover:z-10 alone could not lift the expanded panel above the next row.
+            className={`relative hover:z-20 focus-within:z-20 ${i >= batchStart && batchStart > 0 ? "animate-rise" : ""}`}
             style={i >= batchStart && batchStart > 0 ? { animationDelay: `${(i - batchStart) * 40}ms` } : undefined}
           >
             <AnimeCard anime={a} layout="grid" />
