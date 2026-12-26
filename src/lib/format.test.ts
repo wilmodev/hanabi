@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  cleanDescription,
   currentSeason,
   displayTitle,
   formatLabel,
@@ -35,4 +36,14 @@ test("statusLabel translates AniList statuses", () => {
   assert.equal(statusLabel("NOT_YET_RELEASED"), "Próximamente");
   assert.equal(statusLabel("HIATUS"), "En pausa");
   assert.equal(statusLabel("WHATEVER"), "WHATEVER");
+});
+
+test("cleanDescription turns AniList markup into plain paragraphs", () => {
+  assert.deepEqual(
+    cleanDescription("Eren <i>swears</i> revenge.<br><br>\n~!Spoiler here!~ He joins the <b>Survey Corps</b>.\n<br><br>\n(Source: Crunchyroll)"),
+    ["Eren swears revenge.", "He joins the Survey Corps."],
+  );
+  assert.deepEqual(cleanDescription("A &amp; B &quot;quoted&quot; &#039;x&#039;"), [`A & B "quoted" 'x'`]);
+  assert.deepEqual(cleanDescription(null), []);
+  assert.deepEqual(cleanDescription("  <br> "), []);
 });

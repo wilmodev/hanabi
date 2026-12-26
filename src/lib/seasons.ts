@@ -37,6 +37,16 @@ export function seasonLabel(index: number): string {
   return `Temporada ${index + 1}`;
 }
 
+/** Document title for /anime/[id]: the season is named only when the anime has more than one. */
+export function seasonPageTitle(title: string, seasonIndex: number, seasonCount: number): string {
+  return seasonIndex >= 0 && seasonCount > 1 ? `${title} · ${seasonLabel(seasonIndex)}` : title;
+}
+
+/** Document title for /ver/[id]/[episodio]. */
+export function episodePageTitle(title: string, episode: number): string {
+  return `Episodio ${episode} · ${title}`;
+}
+
 export function parseEpisodeNumber(title: string): number | null {
   const m = /(?:episod[ei]o?|ep\.?)\s*(\d+)/i.exec(title);
   return m ? Number(m[1]) : null;
@@ -68,6 +78,9 @@ export function buildEpisodes(src: EpisodeSource, nowMs: number): Episode[] {
     const n = parseEpisodeNumber(s.title);
     if (n != null && !byNumber.has(n)) byNumber.set(n, s);
   }
+  // AniList sometimes attaches another season's streaming list (e.g. every Shingeki no Kyojin
+  // sequel carries season 1's 25 episodes). A number past the known total means the list is foreign.
+  if (src.episodes != null && [...byNumber.keys()].some((n) => n > src.episodes!)) byNumber.clear();
   const schedule = new Map(src.airingSchedule.map((a) => [a.episode, a.airingAt]));
   if (src.nextAiringEpisode) schedule.set(src.nextAiringEpisode.episode, src.nextAiringEpisode.airingAt);
 
@@ -86,5 +99,20 @@ export function buildEpisodes(src: EpisodeSource, nowMs: number): Episode[] {
       airingAt: aired ? null : at,
       aired,
     };
+  });
+}
+
+/**
+ * Fill episodes that have no thumbnail from extra sources (e.g. Jikan, Kitsu), first source wins.
+ * Existing thumbnails are never overwritten; returns new objects and leaves the input untouched.
+ */
+export function fillThumbnails(episodes: Episode[], ...sources: Map<number, string>[]): Episode[] {
+  return episodes.map((e) => {
+    if (e.thumbnail != null) return { ...e };
+    for (const source of sources) {
+      const url = source.get(e.number);
+      if (url) return { ...e, thumbnail: url };
+    }
+    return { ...e };
   });
 }

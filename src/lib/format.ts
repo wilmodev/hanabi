@@ -63,3 +63,21 @@ const STATUSES: Record<string, string> = {
 export function statusLabel(status: string): string {
   return STATUSES[status] ?? status;
 }
+
+const ENTITIES: Record<string, string> = { amp: "&", quot: '"', "#039": "'", apos: "'", lt: "<", gt: ">", nbsp: " " };
+
+/**
+ * AniList synopsis (English only) as plain paragraphs: drops spoilers (~!…!~), HTML tags and
+ * the trailing "(Source: …)" credit, and decodes the common HTML entities.
+ */
+export function cleanDescription(description: string | null): string[] {
+  if (!description) return [];
+  return description
+    .replace(/~![\s\S]*?!~/g, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(amp|quot|#039|apos|lt|gt|nbsp);/g, (_, e: string) => ENTITIES[e])
+    .split(/\n+/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter((p) => p && !/^\(Source:.*\)$/i.test(p));
+}
