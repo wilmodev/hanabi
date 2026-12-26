@@ -1,0 +1,27 @@
+name: Rebuild Anikoto map
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# Runs never overlap: a rebuild takes about 4 minutes.
+concurrency:
+  group: anikoto-map
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Call the rebuild endpoint
+        run: |
+          curl --fail-with-body -sS --max-time 330 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${HANABI_URL}/api/cron/anikoto-map"
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          HANABI_URL: ${{ vars.HANABI_URL || secrets.HANABI_URL }}
